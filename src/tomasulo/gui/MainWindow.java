@@ -64,7 +64,11 @@ public final class MainWindow extends JFrame {
         refresh();
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1000, 640));
-        setSize(1300, 880);
+        // Fit small laptop screens: never open taller or wider than the usable desktop area.
+        java.awt.Rectangle usable = java.awt.GraphicsEnvironment.isHeadless()
+                ? new java.awt.Rectangle(0, 0, 1300, 880)
+                : java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(Math.min(1300, usable.width), Math.min(880, usable.height));
         setLocationRelativeTo(null);
     }
 
