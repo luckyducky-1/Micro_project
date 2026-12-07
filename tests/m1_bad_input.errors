@@ -1,0 +1,10 @@
+# The messages the parser must give for tests/m1_bad_input.txt, in line order.
+Line 4: Unknown instruction 'ADDD.D' (did you mean ADD.D?)
+Line 5: MUL.D takes 3 operands (MUL.D Fd, Fs, Ft) but has 2.
+Line 6: Register 'F32' does not exist; registers go from F0 to F31.
+Line 7: Operand 2 of ADD.D must be a floating-point register (F0-F31), but 'R1' is an integer register.
+Line 8: Operand 3 of ADDI must be a whole number such as #8, but found '#abc'.
+Line 9: Operand 2 of LW must look like offset(base), for example 8(R1), but found '8[R1]'.
+Line 10: Label 'start' is already defined on line 2.
+Line 11: Branch to unknown label 'LOOP' (defined labels: start).
+Line 12: Operand 2 of S.D must be an integer register (R0-R31), but 'F1' is a floating-point register.

@@ -1,0 +1,8 @@
+// M1 test 3: the same code in both modes. The two independent ADD.D instructions sit behind a
+// long load + multiply. Tomasulo runs them early; the regular pipeline cannot start them until
+// the MUL.D has started, and then writes back in program order.
+L.D F0, 0(R1)
+MUL.D F2, F0, F4
+ADD.D F6, F8, F10
+ADD.D F12, F14, F16
+ADD.D F18, F6, F12
