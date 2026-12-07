@@ -1,0 +1,12 @@
+// M1 test 2: a file full of mistakes. Every line marked BAD must be reported with its line number.
+start:
+L.D F0, 0(R1)
+ADDD.D F2, F0, F4          // BAD: unknown instruction
+MUL.D F2, F0               // BAD: operand missing
+ADD.D F2, F0, F32          // BAD: there is no register F32
+ADD.D F2, R1, F4           // BAD: integer register where a floating-point one is needed
+ADDI R1, R1, #abc          // BAD: the immediate is not a number
+LW R2, 8[R1]               // BAD: not written as offset(base)
+start:                     // BAD: label defined twice
+BNE R1, R2, LOOP           // BAD: LOOP is never defined
+S.D F2, 0(F1)              // BAD: the base register must be an integer register

@@ -19,9 +19,9 @@ On the Setup tab, type a MIPS program or press "Open file..." to load one of the
 
 | Folder | Contents |
 |---|---|
-| `src/tomasulo/` | Source: `issue`, `execution`, `stations`, `memory`, `api`, `gui`, `demo`, `testing` |
+| `src/tomasulo/` | Source: `parser`, `pipeline`, `issue`, `execution`, `stations`, `memory`, `api`, `gui`, `demo`, `testing` |
 | `test/tomasulo/` | Test classes, one `main` each, run by the build script |
 | `tests/` | MIPS test programs, some with `.expected` results |
 | `docs/` | `INTERFACES.md` and the team report in `docs/report/` |
 
-The GUI currently runs on a stand-in engine (`tomasulo.demo.DemoEngine`). The real cycle engine plugs in without GUI changes: start the app with `-Dtomasulo.engine=<class name>` for any class that implements `tomasulo.api.SimulationEngine`.
+The regular pipeline mode is real (`tomasulo.pipeline`), and the shared parser is `tomasulo.parser.ProgramParser`. For Tomasulo mode the GUI currently runs on a stand-in engine (`tomasulo.demo.DemoEngine`). The real cycle engine plugs in without GUI changes: start the app with `-Dtomasulo.engine=<class name>` for any class that implements `tomasulo.api.SimulationEngine`.

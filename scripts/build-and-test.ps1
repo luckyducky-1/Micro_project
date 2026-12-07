@@ -60,6 +60,8 @@ $tests = @(
     "tomasulo.memory.MemoryTest",
     "tomasulo.memory.CacheTest",
     "tomasulo.testing.TestRunnerTest",
+    "tomasulo.parser.ProgramParserTest",
+    "tomasulo.pipeline.RegularPipelineEngineTest",
     "tomasulo.demo.DemoEngineTest",
     "tomasulo.gui.ConfigModelTest",
     "tomasulo.gui.SimulationControllerTest",

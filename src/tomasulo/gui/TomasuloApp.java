@@ -5,6 +5,7 @@ import javax.swing.UIManager;
 
 import tomasulo.api.SimulationEngine;
 import tomasulo.demo.DemoEngine;
+import tomasulo.pipeline.ModeEngine;
 
 /**
  * Starts the simulator window.
@@ -27,7 +28,12 @@ public final class TomasuloApp {
         SwingUtilities.invokeLater(() -> new MainWindow(createEngine()).setVisible(true));
     }
 
+    /** The engine for the window: the regular pipeline (M1) for that mode, the chosen engine for Tomasulo mode. */
     static SimulationEngine createEngine() {
+        return new ModeEngine(createTomasuloEngine());
+    }
+
+    private static SimulationEngine createTomasuloEngine() {
         String className = System.getProperty("tomasulo.engine");
         if (className != null && !className.isEmpty()) {
             try {

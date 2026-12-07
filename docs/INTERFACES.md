@@ -2,6 +2,25 @@
 
 Public methods each module exposes to the others. Code against these signatures; if you need a change, ask the owner before editing their package.
 
+## M1 — Parser, ISA table and regular pipeline (`tomasulo.parser`, `tomasulo.pipeline`)
+
+Status: implemented and tested.
+
+```java
+ParsedProgram ProgramParser.parse(String text)      // throws ParseException (a SimulationException) listing every error with its line
+ParsedProgram: List<Instruction> getInstructions(), Map<String,Integer> getLabels(), List<Integer> getSourceLines()
+                // labels map to an instruction index: pass them to InstructionQueue(program, labels, capacity)
+
+IsaTable.Entry IsaTable.lookup(String opcode)       // null if not supported
+Entry: getStationType(), getFormat(), getDataSizeBytes(), latency(SimConfig), isLoad/isStore/isMemory/isBranch, writesRegister(), syntax()
+
+new RegularPipelineEngine()                          // SimulationEngine for SimMode.REGULAR_PIPELINE
+new ModeEngine(tomasuloEngine)                       // the GUI's engine: picks the engine by SimMode
+new RegularPipelineRunner().run(config, text)        // TestRunner.ProgramRunner: timing table of the regular pipeline
+```
+
+Rules of the regular pipeline: `docs/report/M1-parser-and-pipeline.md`. M3: when the real cycle engine exists, give it to `ModeEngine` (or the `-Dtomasulo.engine` property) and parse with `ProgramParser` instead of a private parser.
+
 ## M5 — Memory hierarchy (`tomasulo.memory`)
 
 Status: everything below is implemented and tested.

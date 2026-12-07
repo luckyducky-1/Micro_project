@@ -1,0 +1,82 @@
+# M1 — Parser, ISA table and regular pipeline
+
+This part turns the user's text file into instructions every other module can use, and adds the second mode of the simulator: a regular (in-order) pipeline that runs the same program with the same latencies and the same cache, so its results can be compared with Tomasulo.
+
+## 1. Parsing approach
+
+`tomasulo.parser.ProgramParser` reads the file one line at a time. For each line it does the same four steps:
+
+1. **Remove comments.** `//` and `;` start a comment that runs to the end of the line. A line whose first character is `#` is a comment too. A `#` anywhere else is an immediate (`#8`), so it is never treated as a comment.
+2. **Read labels.** Zero or more `NAME:` at the start of the line, on their own line (`LOOP:`) or before an instruction. The label points at the next instruction. Label names are case sensitive; opcodes and registers are not.
+3. **Read the opcode** and look it up in the ISA table. An unknown opcode is reported with a "did you mean" hint when one is a single typo away (`ADDD.D` → `ADD.D`).
+4. **Read the operands** according to the opcode's format and build an `Instruction` (the class M2 and M3 already use).
+
+Accepted forms: immediates with or without `#` (`#8`, `8`, `-4`, `0x10`; `010` is decimal ten), memory operands `offset(base)` with spaces allowed (`8( R1 )`), blank lines, any letter case.
+
+**Errors.** The parser does not stop at the first mistake. It collects every problem, sorts them by line and throws one `ParseException` (a `SimulationException`, so the GUI shows it as it already does). Each message names the line, the operand and what was expected, for example:
+
+```
+Line 7: Operand 2 of ADD.D must be a floating-point register (F0-F31), but 'R1' is an integer register.
+Line 11: Branch to unknown label 'LOOP' (defined labels: start).
+```
+
+Checked: unknown opcode, wrong operand count, empty operand, register that does not exist (`F32`), integer register where an FP one is needed and the other way round, bad immediate or offset, bad `offset(base)` shape, branch target that is not a name, duplicate label, label named like a register or instruction, undefined branch label (with a hint if only the letter case differs), a stray `:`, and an empty program. The result, `ParsedProgram`, holds the instructions, the label table (label → instruction index, which is what `InstructionQueue` expects) and the source line of each instruction.
+
+## 2. ISA table
+
+`tomasulo.parser.IsaTable` has one row per opcode: the station type, the operand format, the data size and which latency of `SimConfig` it uses.
+
+| Opcodes | Station | Operands | Data size | Latency setting |
+|---|---|---|---|---|
+| `ADD.D` `SUB.D` | FP add | `Fd, Fs, Ft` | 8 | FP add |
+| `ADD.S` `SUB.S` | FP add | `Fd, Fs, Ft` | 4 | FP add |
+| `MUL.D` / `MUL.S` | FP mul/div | `Fd, Fs, Ft` | 8 / 4 | FP multiply |
+| `DIV.D` / `DIV.S` | FP mul/div | `Fd, Fs, Ft` | 8 / 4 | FP divide |
+| `ADDI` `SUBI` | integer | `Rd, Rs, #imm` | 8 | integer |
+| `LW` / `LD` | load | `Rd, offset(Rbase)` | 4 / 8 | cache |
+| `L.S` / `L.D` | load | `Fd, offset(Rbase)` | 4 / 8 | cache |
+| `SW` / `SD` | store | `Rs, offset(Rbase)` | 4 / 8 | cache |
+| `S.S` / `S.D` | store | `Fs, offset(Rbase)` | 4 / 8 | cache |
+| `BNE` `BEQ` | integer | `Rs, Rt, label` | 8 | branch |
+
+Loads and stores take the cycles the cache returns (hit latency, plus the miss penalty for every missing block), as agreed for the Tomasulo mode. `ProgramParserTest` checks that the station types in this table agree with `Instruction.stationTypeFor`.
+
+## 3. The regular pipeline
+
+`tomasulo.pipeline.RegularPipelineEngine` implements `SimulationEngine` for `SimMode.REGULAR_PIPELINE` and fills the same snapshot and timing table as Tomasulo, so the GUI shows both modes the same way. A cycle runs write-back, then execute, then issue, like the Tomasulo engine.
+
+**Design decision: in-order start, in-order write-back, one issue slot.** There are no reservation stations and no renaming; an instruction that cannot go blocks everything behind it. The exact rules:
+
+1. **Issue.** One instruction per cycle, in program order, into a single issue slot. The slot must be empty, so an instruction that cannot start executing keeps the slot and the next one waits. The previous instruction may start in the same cycle the next one issues.
+2. **When an instruction stalls.** It cannot start before the cycle after it issued, and it waits while:
+   - **RAW:** a source register has not been written back yet. A value written in cycle *t* can be used from *t* + 1 (the same rule as the Tomasulo bus). Stores wait for their value register and for their base register.
+   - **Memory port:** a load or store waits until the previous load or store has finished executing. There is one memory port, and memory operations stay in program order, so address clashes cannot happen in this mode.
+3. **Execute.** The first cycle of execution is the start cycle. Latencies are the user's; loads and stores use the cache cycles. Units are pipelined, so independent instructions can overlap (a short `ADD.D` runs while an older `DIV.D` is still busy). Operands are read when the instruction starts.
+4. **Write-back.** One register write per cycle, in program order: an instruction writes the first cycle after it finished in which every older register-writing instruction has already written. This is why WAR and WAW hazards cannot occur. Stores and branches have no write-back, as in the Tomasulo tables.
+5. **Branches.** No prediction. Nothing issues after a `BNE`/`BEQ` until it has finished executing; the next instruction (target or fall-through) issues the cycle after. Every loop iteration therefore pays the full branch delay.
+
+Example, `tests/m1_mode_comparison.txt` (default settings): the three `ADD.D` behind a `L.D` + `MUL.D` finish in cycle 10 under Tomasulo, so the program ends in cycle 24; in the regular pipeline they cannot start until the `MUL.D` has started, and write back in order, so it ends in cycle 29.
+
+`RegularPipelineRunner` runs an engine to the end and returns its timing table in the `TestRunner` row format. `ModeEngine` is what the window uses: it sends `TOMASULO` mode to the Tomasulo engine and `REGULAR_PIPELINE` mode to this one.
+
+## 4. Code
+
+| Class | Package | Job |
+|---|---|---|
+| `IsaTable` | `tomasulo.parser` | the ISA table |
+| `ProgramParser`, `ParsedProgram`, `ParseException` | `tomasulo.parser` | text → instructions, labels, line-numbered errors |
+| `RegularPipelineEngine` | `tomasulo.pipeline` | the in-order mode |
+| `RegularPipelineRunner` | `tomasulo.pipeline` | run to the end, timing table for `TestRunner` |
+| `ModeEngine` | `tomasulo.pipeline` | the GUI's mode switch picks the engine |
+
+## 5. Tests
+
+Unit tests: `ProgramParserTest` (every opcode and format, labels, comments, each error message) and `RegularPipelineEngineTest` (RAW stall, in-order write-back, branch stall, memory port, store-then-load values, single/double precision, operands read at start, stepping, rejected input). Test programs, with the expected result written by hand before the run:
+
+| Program | What it checks | Expected |
+|---|---|---|
+| `tests/m1_pdf_example.txt` | the project's example loop runs end to end (4 iterations) | `m1_pdf_example.regular.expected`, ends in cycle 106 |
+| `tests/m1_bad_input.txt` | wrong opcode, missing operand, missing label, bad operands: each reported with its line | `m1_bad_input.errors` |
+| `tests/m1_mode_comparison.txt` | the same code takes more cycles in the regular pipeline | `m1_mode_comparison.regular.expected` (29 cycles) and `m1_mode_comparison.expected` (Tomasulo, 24 cycles) |
+
+The regular tables use the `.regular.expected` name so that `TestRunner.runAll`, which runs every `NAME.expected` with the Tomasulo engine, does not pick them up. The Tomasulo table for `m1_mode_comparison` and the PDF example in Tomasulo mode (see also `m3_spec_loop`) will be checked when the real cycle engine replaces the stand-in.
