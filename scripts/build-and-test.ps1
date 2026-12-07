@@ -1,13 +1,10 @@
 <#
-Builds everything under src/ and test/ into out/classes, runs the M6 tests, and can start the GUI.
+Builds everything under src/ and test/ into out/classes, runs every module's tests, and can start the GUI.
 
   .\scripts\build-and-test.ps1                 build and run the tests
   .\scripts\build-and-test.ps1 -App            build, then start the simulator window
   .\scripts\build-and-test.ps1 -Screenshots    build, then save the report screenshots to docs/report/img
   .\scripts\build-and-test.ps1 -Jdk <folder>   use the JDK in <folder> instead of JAVA_HOME / PATH
-
-The GUI uses M5's classes (tomasulo.memory). If they are not in src/ yet because M5's branch is not merged, the
-script copies them from origin/feature/m5-memory-hierarchy into out/m5-src for the build and does not touch src/.
 #>
 param(
     [string]$Jdk = "",
@@ -31,16 +28,6 @@ $javac = Find-Tool "javac"
 $java = Find-Tool "java"
 
 $sourceRoots = @("src", "test")
-if (-not (Test-Path "src\tomasulo\memory\SimConfig.java")) {
-    $m5 = "out\m5-src"
-    if (Test-Path $m5) { Remove-Item $m5 -Recurse -Force }
-    New-Item -ItemType Directory -Path $m5 | Out-Null
-    git archive --format=tar --output="out\m5.tar" origin/feature/m5-memory-hierarchy src/tomasulo/memory
-    if ($LASTEXITCODE -ne 0) { throw "src/tomasulo/memory is missing and origin/feature/m5-memory-hierarchy could not be read. Run 'git fetch' first." }
-    tar -xf "out\m5.tar" -C $m5
-    $sourceRoots += "$m5\src"
-    Write-Host "Using M5's classes from origin/feature/m5-memory-hierarchy (not merged into this branch yet)."
-}
 
 $classes = "out\classes"
 if (Test-Path $classes) { Remove-Item $classes -Recurse -Force }
@@ -64,6 +51,15 @@ if ($Screenshots) {
 }
 
 $tests = @(
+    "tomasulo.issue.BranchPredictorTest",
+    "tomasulo.issue.InstructionQueueTest",
+    "tomasulo.issue.RegisterStatusTableTest",
+    "tomasulo.issue.IssueAndFlushTest",
+    "tomasulo.execution.ExecutionUnitTest",
+    "tomasulo.memory.SimConfigTest",
+    "tomasulo.memory.MemoryTest",
+    "tomasulo.memory.CacheTest",
+    "tomasulo.testing.TestRunnerTest",
     "tomasulo.demo.DemoEngineTest",
     "tomasulo.gui.ConfigModelTest",
     "tomasulo.gui.SimulationControllerTest",

@@ -100,12 +100,15 @@ The unit tests (`ConfigModelTest`, `SimulationControllerTest`, `SnapshotViewsTes
 
 ## 6. How to run
 
-Install a JDK (8 or newer). From the project root:
+Install a JDK (8 or newer; the script compiles for Java 8 whatever version you have). From the project root, in PowerShell:
 
 ```
-.\scripts\build-and-test.ps1               build and run all M6 tests
-.\scripts\build-and-test.ps1 -App          build and open the simulator
-.\scripts\build-and-test.ps1 -Screenshots  save the report screenshots to docs/report/img
+.\scripts\build-and-test.ps1                         build and run every test
+.\scripts\build-and-test.ps1 -App                    build and open the simulator
+.\scripts\build-and-test.ps1 -Screenshots            save the report screenshots to docs/report/img
+.\scripts\build-and-test.ps1 -Jdk "C:\path\to\jdk"   use that JDK instead of JAVA_HOME or the PATH
 ```
 
-The script uses M5's classes from `src/tomasulo/memory`. If M5's branch is not merged yet, it copies them from `origin/feature/m5-memory-hierarchy` into `out/` for the build and leaves `src/` alone.
+The script compiles everything under `src/` and `test/` into `out/classes`. Without the script, start the window with `java -cp out/classes tomasulo.gui.TomasuloApp`.
+
+To load a code file, press "Open file..." on the Setup tab and pick a `.txt` file such as one from `tests/`. The text appears in the program box and can be edited before pressing Start.
