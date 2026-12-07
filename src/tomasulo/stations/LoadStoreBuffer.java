@@ -3,18 +3,20 @@ import tomasulo.memory.Cache;
 import tomasulo.memory.Memory;
 public class LoadStoreBuffer extends ReservationStation {
     int offset;
-    long issueOrder;
     LoadStoreBuffer(String tag) {
         super(tag);
     }
+
+    public int getOffset() { return offset; }
+    public void setOffset(int offset) { this.offset = offset; }
+
     @Override
     public void clear() {
         super.clear();
         offset = 0;
-        issueOrder = 0;
     }
 
-    Long effectiveAddress() {
+    public Long effectiveAddress() {
         if (qj != null || vj == null) {
             return null;
         }
