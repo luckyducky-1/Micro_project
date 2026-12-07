@@ -131,3 +131,43 @@ BranchResolution resolveBranch(String branchStationTag, boolean actuallyTaken,
                                InstructionQueue queue)
 BranchUnit copy()
 ```
+
+## M3 — Execution and CDB (`tomasulo.execution`, `tomasulo.testing`)
+
+Status: implemented and tested.
+
+### ExecutionUnit — execute and write-back stages
+
+```java
+ExecutionUnit(SimConfig config)
+
+// call in this order every cycle, before issue
+BusResult writeBack(int cycle, StationGroups stations, RegisterStatusTable regStatus,
+                    BranchUnit branchUnit, RegisterWriter registers)        // null if nothing was ready
+BranchResolution execute(int cycle, StationGroups stations, RegisterStatusTable regStatus,
+                         BranchUnit branchUnit, InstructionQueue queue,
+                         Cache cache, Memory memory)                       // non-null when a branch finished
+
+Integer cyclesLeft(String stationTag)   // for the GUI's "cycles left" column, null if not started
+Timing  timing(long issueOrder)         // execStart, execEnd, writeBack (null = not yet / never)
+ExecutionUnit copy()
+
+interface RegisterWriter { void write(String register, Number value); }   // "F2" gets a Double, "R1" a Long
+BusResult: tag, value, issueOrder, registersWritten, waiting               // waiting = tags that lost the bus
+```
+
+- Bus rule: oldest instruction (smallest issue order) first.
+- Loads and stores take the number of cycles `Cache.access` returns (answers the load/store latency question above: only the cache cycles, as in lecture 13). Stores and branches never use the bus.
+- Branch outcomes are passed to `BranchUnit.resolveBranch` as soon as the branch finishes executing.
+
+### TestRunner — checks a program against a hand-traced table
+
+```java
+interface ProgramRunner { List<Row> run(SimConfig config, String programText); }   // the loop plugs in here
+Row(String instruction, Integer issue, Integer execStart, Integer execEnd, Integer writeBack)
+
+new TestRunner(runner).runAll(Paths.get("tests"));   // every NAME.txt with a NAME.expected; true if all pass
+List<String> check(Path program, Path expected)       // one message per difference
+```
+
+The `.expected` format is described in `docs/report/M3-execution-and-cdb.md`. Flushed instructions should not appear in the rows the loop returns.

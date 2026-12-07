@@ -1,0 +1,4 @@
+ADD.D F2, F4, F6
+ADDI R2, R1, #8
+SUB.D F10, F2, F4
+SUBI R3, R2, #4
