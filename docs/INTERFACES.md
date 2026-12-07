@@ -72,3 +72,62 @@ Addresses are `int`. `LoadStoreBuffer.effectiveAddress()` returns `Long`, so cas
 
 - **Load/store latency vs. cache cost (M4, M3).** Should a load take `LoadLatency + cache cycles`, or only the cache cycles (as in lecture 13, where the cache miss sets the load time)? `SimConfig` holds both numbers either way.
 - **Latency for integer ADD/SUB or BEQ** if the parser supports them (M1). Right now they share `IntAluLatency` / `BranchLatency`.
+
+## M2 — Issue & Branches (`tomasulo.issue`)
+
+Status: implemented and tested. Also exposed public getters/setters and `issueOrder` on `ReservationStation` / `LoadStoreBuffer` (backwards-compatible with M4's existing package-private fields).
+
+### InstructionQueue — PC, labels and fetched queue
+
+```java
+InstructionQueue(List<Instruction> program)
+InstructionQueue(List<Instruction> program, Map<String, Integer> labels, int capacity)
+FetchedInstruction fetchNext()
+void fill()
+FetchedInstruction peek()
+FetchedInstruction dequeue()
+void redirectPc(int newPc)        // flushes queued items and sets PC
+int resolveLabel(String label)
+List<String> formatQueue()        // for SimulationSnapshot.getQueue()
+InstructionQueue copy()
+```
+
+### RegisterStatusTable — renaming (Qi)
+
+```java
+String getStatus(String regName)
+void setStatus(String regName, String stationTag)     // ignores R0
+boolean clearIfMatches(String regName, String tag)
+List<String> clearByTag(String stationTag)            // WAW-safe CDB clear
+void restoreFrom(RegisterStatusTable checkpoint)
+String[] toIntStatusArray()                           // 32 entries, "" if ready
+String[] toFpStatusArray()                            // 32 entries, "" if ready
+RegisterStatusTable copy()
+```
+
+### IssueStage — issuing into M4's StationGroups
+
+```java
+IssueResult tryIssue(InstructionQueue queue, StationGroups stations,
+                     RegisterStatusTable regStatus, RegisterFileView regFile,
+                     BranchUnit branchUnit)
+IssueStage copy()
+```
+
+### BranchPredictor & BranchUnit — 2-bit prediction, execution gate, flush
+
+```java
+// 2-bit saturating predictor (default initial state: WEAKLY_NOT_TAKEN)
+boolean predict(int branchPc)
+State update(int branchPc, boolean actuallyTaken)
+
+// Branch evaluation, speculation guard, CDB checkpoint sync, and flush/recovery
+static boolean evaluate(String opcode, Number vj, Number vk)   // BNE / BEQ
+boolean canExecute(long issueOrder)                            // M3 calls before starting execution
+boolean canExecute(ReservationStation station)
+List<String> onCdbBroadcast(String tag, RegisterStatusTable liveRegStatus)
+BranchResolution resolveBranch(String branchStationTag, boolean actuallyTaken,
+                               StationGroups stations, RegisterStatusTable liveRegStatus,
+                               InstructionQueue queue)
+BranchUnit copy()
+```
