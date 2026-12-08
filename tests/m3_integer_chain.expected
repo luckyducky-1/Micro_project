@@ -2,7 +2,7 @@
 # Each result is on the bus one cycle after it is computed and is used the cycle after that.
 # Only 2 integer stations (the default), so each issue reuses the station freed by write-back
 # in the same cycle.
-# Iteration 1: BNE is guessed not taken but R1 = 1, so it is taken (resolved in 6, wrong guess).
+# Iteration 1: BNE is guessed taken (initial state 11) and R1 = 1, so it is taken (resolved in 6, right guess).
 # Iteration 2: BNE is guessed taken but R1 = 0, so it falls through (resolved in 9, wrong guess).
 # Both branches resolve before anything is issued after them in that cycle, so nothing is flushed.
 # Branches have no write-back. Final values: R1 = 0, R2 = 10, R3 = 9. Ends in cycle 11.

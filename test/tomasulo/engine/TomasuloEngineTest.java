@@ -218,12 +218,12 @@ public class TomasuloEngineTest {
     }
 
     static void mispredictedBranchLeavesNoRowBehind() {
-        // BNE is guessed not taken; the ADD.D after it issues while R1 is still being computed, then is flushed.
+        // BEQ is guessed taken (initial state 11); ADD.D at END issues speculatively while R1 is computed, then is flushed.
         SimConfig c = new SimConfig();
         c.setIntRegister(1, 1);
-        SimulationSnapshot s = run(c, "ADDI R1, R1, #1\nBNE R1, R0, END\nADD.D F2, F4, F6\nEND: SUBI R3, R1, #1");
+        SimulationSnapshot s = run(c, "ADDI R1, R1, #1\nBEQ R1, R0, END\nSUBI R3, R1, #1\nBEQ R0, R0, DONE\nEND: ADD.D F2, F4, F6\nDONE:");
         for (TimingRow r : s.getTiming()) {
-            check(!r.getInstruction().startsWith("ADD.D"), "the wrong-path ADD.D must not stay in the table");
+            check(!r.getInstruction().contains("ADD.D"), "the wrong-path ADD.D must not stay in the table");
         }
         equal(0.0, s.getFpRegister(2), "and must not change F2");
         equal(1L, s.getIntRegister(3), "the right path ran: R3 = 2 - 1");

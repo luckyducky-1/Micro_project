@@ -136,7 +136,7 @@ IssueStage copy()
 ### BranchPredictor & BranchUnit — 2-bit prediction, execution gate, flush
 
 ```java
-// 2-bit saturating predictor (default initial state: WEAKLY_NOT_TAKEN)
+// 2-bit saturating predictor (default initial state: STRONGLY_TAKEN / 11)
 boolean predict(int branchPc)
 State update(int branchPc, boolean actuallyTaken)
 

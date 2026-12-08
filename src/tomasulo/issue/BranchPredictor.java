@@ -40,9 +40,9 @@ public class BranchPredictor {
     private final State initialState;
     private final Map<Integer, State> counters = new HashMap<>();
 
-    /** Creates a predictor whose counters start at {@link State#WEAKLY_NOT_TAKEN}. */
+    /** Creates a predictor whose counters start at {@link State#STRONGLY_TAKEN} (11). */
     public BranchPredictor() {
-        this(State.WEAKLY_NOT_TAKEN);
+        this(State.STRONGLY_TAKEN);
     }
 
     public BranchPredictor(State initialState) {

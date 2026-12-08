@@ -41,7 +41,7 @@ Each cycle, `IssueStage.tryIssue(...)` attempts to issue the head instruction of
 | `WEAKLY_TAKEN` | `10` (2) | Taken | `STRONGLY_TAKEN` | `WEAKLY_NOT_TAKEN` |
 | `STRONGLY_TAKEN` | `11` (3) | Taken | `STRONGLY_TAKEN` | `WEAKLY_TAKEN` |
 
-Counters default to `WEAKLY_NOT_TAKEN` (configurable via constructor). Once a loop branch is taken twice, it saturates at `STRONGLY_TAKEN` and predicts every remaining iteration accurately except the final loop exit.
+Counters default to `STRONGLY_TAKEN` (`11`, configurable via constructor). For loop branches, every taken iteration is predicted accurately from the first iteration, and only the final loop exit is mispredicted (stepping `11 -> 10`).
 
 ## 4. Branch approach: speculation, misprediction flush, and recovery
 
@@ -83,5 +83,5 @@ All M2 classes live in `tomasulo.issue`. Every stateful class provides a `copy()
 | Program | Preloaded values | What it checks | Expected result |
 |---|---|---|---|
 | `tests/m2_raw_war_waw.txt` | `F0=2, F2=4, F4=6, F6=3, F8=5` | RAW (`F0`), WAR (`F2`), and WAW (`F0`) in one sequence | `SUB.D` (WAR) and second `ADD.D` (WAW) do not stall on `MUL.D`; `ADD.D F6` (RAW) waits for `Mul1` on CDB. Final: `F0=10.0`, `F2=-1.0`, `F6=29.0` |
-| `tests/m2_mispredicted_branch.txt` | `R1=0, R2=24, F0=1, F2=2, F4=0` | 3-iteration loop with 2-bit predictor (starts `WEAKLY_NOT_TAKEN`) | Iter 1 mispredicts not-taken (flushes fall-through `ADD.D F6`), Iter 2 predicts taken correctly, Iter 3 mispredicts loop exit as taken (flushes speculative iter 4 `ADD.D`/`ADDI`), then executes fall-through. Final: `R1=24`, `F4=3.0`, `F6=5.0` |
+| `tests/m2_mispredicted_branch.txt` | `R1=0, R2=24, F0=1, F2=2, F4=0` | 3-iteration loop with 2-bit predictor (starts `STRONGLY_TAKEN` / `11`) | Iter 1 and Iter 2 predict taken correctly; Iter 3 mispredicts loop exit as taken (flushes speculative iter 4 `ADD.D`/`ADDI`, counter `11 -> 10`), then executes fall-through `ADD.D F6`; finishes in cycle 15. Final: `R1=24`, `F4=3.0`, `F6=5.0` |
 | `tests/m2_full_stations.txt` | `FpAddLatency=4`, `F2=1, F4=2, F6=3, F8=4`, 3 FP Add stations | Structural hazard when all FP add stations are busy | First 3 `ADD.D` instructions issue to `Add1`–`Add3` in cycles 1–3; 4th `ADD.D` stalls in cycles 4–5 (`NO_FREE_STATION`) and issues in cycle 6 when `Add1` frees; finishes in cycle 11. Final: `F0=3.0`, `F10=4.0`, `F12=5.0`, `F14=5.0` |
