@@ -75,7 +75,7 @@ The expected cycle numbers in section 5 follow M3's engine (see M3's section for
 
 ## 5. Test cases
 
-M6 has three test programs. The expected results below were worked out by hand before the programs were run, using the conventions in section 4. `M6ProgramsTest` checks them automatically. The GUI tests (`MainWindowTest`) drive the real window: they type values into the setup screen, press Start, Next, Previous and Run to end, and read the result.
+M6 has three test programs. The expected results below were worked out by hand before the programs were run, using the conventions in section 4. `M6ProgramsTest` checks them automatically, and `m6_register_preload.expected` and `m6_custom_configuration.expected` (the second configuration) are also run by the shared test runner. The GUI tests (`MainWindowTest`) drive the real window: they type values into the setup screen, press Start, Next, Previous and Run to end, and read the result.
 
 | Program | What it checks | Expected result |
 |---|---|---|
