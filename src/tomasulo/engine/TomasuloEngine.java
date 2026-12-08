@@ -147,7 +147,7 @@ public class TomasuloEngine implements SimulationEngine {
         return finished;
     }
 
-    // ---------------------------------------------------------------- the three stages
+    // the three stages
 
     private void writeBack() {
         ExecutionUnit.BusResult bus = exec.writeBack(cycle, stations, regStatus, branchUnit, registers);
@@ -225,7 +225,7 @@ public class TomasuloEngine implements SimulationEngine {
         return true;
     }
 
-    // ---------------------------------------------------------------- snapshot
+    // snapshot
 
     @Override
     public SimulationSnapshot snapshot() {
@@ -292,7 +292,7 @@ public class TomasuloEngine implements SimulationEngine {
         return new StationGroupView(name, list);
     }
 
-    // ---------------------------------------------------------------- helpers
+    // helpers
 
     private List<ReservationStation> allStations() {
         List<ReservationStation> all = new ArrayList<>();
