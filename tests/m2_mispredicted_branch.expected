@@ -1,0 +1,22 @@
+# 3-iteration loop exercising the 2-bit predictor (starts WEAKLY_NOT_TAKEN) and misprediction flush.
+# Iter 1: BNE mispredicts not-taken (flushes speculative fall-through ADD.D F6), jumps to LOOP in cycle 6.
+# Iter 2: BNE predicts taken correctly (predictor reaches STRONGLY_TAKEN); iter 3 issues speculatively and starts in 12.
+# Iter 3: BNE mispredicts loop exit as taken (flushes speculative iter 4), then issues fall-through ADD.D F6 in cycle 14.
+# Final values: R1 = 24, R2 = 24, F4 = 3.0, F6 = 5.0.
+R1 = 0
+R2 = 24
+F0 = 1
+F2 = 2
+F4 = 0
+
+instruction            | issue | exec start | exec end | write-back
+LOOP: ADD.D F4, F4, F0 | 1     | 2          | 3        | 4
+ADDI R1, R1, #8        | 2     | 3          | 3        | 5
+BNE R1, R2, LOOP       | 3     | 6          | 6        | -
+LOOP: ADD.D F4, F4, F0 | 6     | 7          | 8        | 9
+ADDI R1, R1, #8        | 7     | 8          | 8        | 10
+BNE R1, R2, LOOP       | 8     | 11         | 11       | -
+LOOP: ADD.D F4, F4, F0 | 9     | 12         | 13       | 14
+ADDI R1, R1, #8        | 10    | 12         | 12       | 13
+BNE R1, R2, LOOP       | 11    | 14         | 14       | -
+ADD.D F6, F4, F2       | 14    | 15         | 16       | 17

@@ -139,6 +139,9 @@ How to build and start the window is in section 5.
 
 | Program | Module | What it checks | Expected result |
 |---|---|---|---|
+| `tests/m2_raw_war_waw.txt` | M2 | RAW (`F0`), WAR (`F2`) and WAW (`F0`) hazards in one sequence | `SUB.D` (WAR) and second `ADD.D` (WAW) finish in cycles 6 and 7 without stalling on `MUL.D`; `ADD.D F6` (RAW) waits until cycle 13 after `MUL.D` writes back in 12; `F0 = 10.0`, `F2 = -1.0`, `F6 = 29.0` |
+| `tests/m2_mispredicted_branch.txt` | M2 | 3-iteration loop with 2-bit predictor and misprediction flush | Mispredicts iter 1 not-taken (flushes fall-through) and iter 3 loop exit as taken (flushes speculative iter 4); finishes in cycle 17 with `R1 = 24`, `F4 = 3.0`, `F6 = 5.0` |
+| `tests/m2_full_stations.txt` | M2 | Structural stall when all 3 FP add stations are busy (`FpAddLatency = 4`) | First three `ADD.D` issue in cycles 1–3; fourth stalls in cycles 4–5 and issues in cycle 6 when `Add1` frees; finishes in cycle 11 with `F0 = 3.0`, `F10 = 4.0`, `F12 = 5.0`, `F14 = 5.0` |
 | `tests/m3_same_cycle_finish.txt` | M3 | Two instructions finish in the same cycle (twice) | The older one writes back first: write-backs in 4, 5, 7, 8 |
 | `tests/m3_long_div_chain.txt` | M3 | Dependents of a 40-cycle `DIV.D` wait for it | `ADD.D` starts in 43, `MUL.D` in 46; the independent `SUB.D` is done by 7 |
 | `tests/m3_integer_chain.txt` | M3 | `ADDI`/`SUBI` results feed later instructions and a branch | Loop runs twice; `R1 = 0`, `R2 = 10`, `R3 = 9`, ends in cycle 11 |

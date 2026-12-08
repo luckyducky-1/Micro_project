@@ -1,0 +1,15 @@
+# RAW, WAR and WAW hazards in one sequence (default latencies: FP add/sub 2, FP mul 10).
+# SUB.D (WAR on F2) and second ADD.D (WAW on F0) proceed without stalling on MUL.D.
+# ADD.D F6 (RAW on F0) waits until Mul1 broadcasts on the CDB in cycle 12, then starts in 13.
+# Final values: F0 = 10.0, F2 = -1.0, F4 = 6.0, F6 = 29.0, F8 = 5.0.
+F0 = 2
+F2 = 4
+F4 = 6
+F6 = 3
+F8 = 5
+
+instruction      | issue | exec start | exec end | write-back
+MUL.D F0, F2, F4 | 1     | 2          | 11       | 12
+ADD.D F6, F0, F8 | 2     | 13         | 14       | 15
+SUB.D F2, F8, F4 | 3     | 4          | 5        | 6
+ADD.D F0, F8, F8 | 4     | 5          | 6        | 7
