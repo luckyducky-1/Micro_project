@@ -8,8 +8,6 @@ import java.io.File;
 import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;
 
-import tomasulo.demo.DemoEngine;
-
 /**
  * Saves the screenshots used in the report (docs/report/M6-gui.md): the setup screen, the simulation screen in the
  * middle of the PDF example, and the finished run. Usage: {@code java tomasulo.gui.ScreenshotTool <output folder>}.
@@ -26,7 +24,7 @@ public class ScreenshotTool {
         }
         final MainWindow[] holder = new MainWindow[1];
         SwingUtilities.invokeAndWait(() -> {
-            holder[0] = new MainWindow(new DemoEngine());
+            holder[0] = new MainWindow(TomasuloApp.createEngine());
             holder[0].setupPanel().setField("fpMulLatency", "6");
             holder[0].setupPanel().setFpRegister(4, "2.0");
             holder[0].setupPanel().setFpRegister(6, "1.0");

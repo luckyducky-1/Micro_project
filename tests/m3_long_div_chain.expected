@@ -1,0 +1,15 @@
+# A long DIV.D and the instructions that depend on it.
+# DIV.D takes 40 cycles (2-41) and writes F2 in 42. ADD.D needs F2, so it starts in 43.
+# MUL.D needs F8 from ADD.D (written in 45) and F2, so it starts in 46.
+# SUB.D does not depend on anything, so it runs right away and finishes long before the DIV.D.
+# Default latencies: add/sub 2, mul 10, div 40.
+# Final values: F2 = 3, F8 = 4, F12 = 12, F14 = -2.
+F4 = 9
+F6 = 3
+F10 = 1
+
+instruction        | issue | exec start | exec end | write-back
+DIV.D F2, F4, F6   | 1     | 2          | 41       | 42
+ADD.D F8, F2, F10  | 2     | 43         | 44       | 45
+MUL.D F12, F8, F2  | 3     | 46         | 55       | 56
+SUB.D F14, F10, F6 | 4     | 5          | 6        | 7

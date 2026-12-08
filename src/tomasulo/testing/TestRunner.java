@@ -15,7 +15,8 @@ import tomasulo.memory.SimConfig;
  * Runs a test program and compares its timing table (issue, execute start, execute end,
  * write-back) with a hand-traced table.
  *
- * Every program tests/NAME.txt can have an expected file tests/NAME.expected:
+ * Every program tests/NAME.txt can have an expected file tests/NAME.expected (an .expected file with
+ * no NAME.txt next to it, like NAME.regular.expected, is skipped by runAll):
  *
  *   # comment
  *   R1 = 16                  register values (R or F)
@@ -64,6 +65,9 @@ public class TestRunner {
             for (Path expected : files) {
                 String name = expected.getFileName().toString().replace(".expected", "");
                 Path program = folder.resolve(name + ".txt");
+                if (!Files.exists(program)) {
+                    continue; // e.g. NAME.regular.expected is for the regular pipeline, not this engine
+                }
 
                 List<String> problems;
                 try {

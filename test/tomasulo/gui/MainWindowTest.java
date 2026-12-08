@@ -9,7 +9,6 @@ import java.lang.reflect.InvocationTargetException;
 import javax.swing.SwingUtilities;
 
 import tomasulo.api.SimMode;
-import tomasulo.demo.DemoEngine;
 
 /**
  * Drives the real window: type into the setup screen, press the buttons, read the result. Needs a display, so it
@@ -33,7 +32,7 @@ public class MainWindowTest {
     }
 
     private static MainWindow window() {
-        return new MainWindow(new DemoEngine());
+        return new MainWindow(TomasuloApp.createEngine());
     }
 
     static void registerPreloadReachesTheSimulation() {

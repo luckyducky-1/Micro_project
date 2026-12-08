@@ -15,7 +15,7 @@ import tomasulo.api.SimMode;
 import tomasulo.api.SimulationEngine;
 import tomasulo.api.SimulationException;
 import tomasulo.api.SimulationSnapshot;
-import tomasulo.demo.DemoEngine;
+import tomasulo.engine.TomasuloEngine;
 import tomasulo.memory.SimConfig;
 import tomasulo.parser.ParseException;
 import tomasulo.testing.TestRunner;
@@ -278,7 +278,7 @@ public class RegularPipelineEngineTest {
     }
 
     static void modeEngineChoosesTheEngineByMode() {
-        ModeEngine engine = new ModeEngine(new DemoEngine());
+        ModeEngine engine = new ModeEngine(new TomasuloEngine());
         String program = "ADDI R1, R0, #1";
         engine.load(new SimConfig(), program, SimMode.REGULAR_PIPELINE);
         equal(SimMode.REGULAR_PIPELINE, engine.snapshot().getMode(), "regular mode runs the regular engine");

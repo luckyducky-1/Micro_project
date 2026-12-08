@@ -4,14 +4,14 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 import tomasulo.api.SimulationEngine;
-import tomasulo.demo.DemoEngine;
+import tomasulo.engine.TomasuloEngine;
 import tomasulo.pipeline.ModeEngine;
 
 /**
  * Starts the simulator window.
  *
- * <p>The GUI runs against any {@link SimulationEngine}. Until M3's cycle engine is integrated this uses the
- * stand-in {@link DemoEngine}. To run another engine without editing this file, pass its class name:
+ * <p>The GUI runs against any {@link SimulationEngine}. Tomasulo mode uses M3's {@link TomasuloEngine}.
+ * To run another engine without editing this file, pass its class name:
  * {@code java -Dtomasulo.engine=tomasulo.engine.TomasuloEngine tomasulo.gui.TomasuloApp}
  * (the class needs a public no-argument constructor).
  */
@@ -39,9 +39,9 @@ public final class TomasuloApp {
             try {
                 return (SimulationEngine) Class.forName(className).getDeclaredConstructor().newInstance();
             } catch (ReflectiveOperationException | ClassCastException ex) {
-                System.err.println("Could not create engine '" + className + "' (" + ex + "); using the demo engine.");
+                System.err.println("Could not create engine '" + className + "' (" + ex + "); using the Tomasulo engine.");
             }
         }
-        return new DemoEngine();
+        return new TomasuloEngine();
     }
 }

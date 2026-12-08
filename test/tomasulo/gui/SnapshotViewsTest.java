@@ -6,7 +6,7 @@ import static tomasulo.testutil.Check.equal;
 import tomasulo.api.SimMode;
 import tomasulo.api.SimulationEngine;
 import tomasulo.api.SimulationSnapshot;
-import tomasulo.demo.DemoEngine;
+import tomasulo.engine.TomasuloEngine;
 import tomasulo.memory.SimConfig;
 
 /** What the user sees in each table, checked as plain text. Uses a one-instruction program with known timing. */
@@ -22,7 +22,7 @@ public class SnapshotViewsTest {
     }
 
     private static SimulationSnapshot snapshotAt(String program, SimConfig config, int cycle) {
-        SimulationEngine engine = new DemoEngine();
+        SimulationEngine engine = new TomasuloEngine();
         engine.load(config, program, SimMode.TOMASULO);
         SimulationSnapshot s = engine.snapshot();
         for (int i = 0; i < cycle; i++) {

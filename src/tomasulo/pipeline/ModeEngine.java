@@ -7,7 +7,7 @@ import tomasulo.memory.SimConfig;
 
 /**
  * Lets the GUI's mode switch pick the engine: {@link SimMode#TOMASULO} goes to the engine given here (the real cycle
- * engine, or the stand-in), {@link SimMode#REGULAR_PIPELINE} goes to the {@link RegularPipelineEngine}.
+ * engine, M3's TomasuloEngine), {@link SimMode#REGULAR_PIPELINE} goes to the {@link RegularPipelineEngine}.
  */
 public class ModeEngine implements SimulationEngine {
     private final SimulationEngine tomasulo;

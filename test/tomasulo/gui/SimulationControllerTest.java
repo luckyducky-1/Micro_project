@@ -7,11 +7,10 @@ import static tomasulo.testutil.Check.same;
 import tomasulo.api.SimMode;
 import tomasulo.api.SimulationException;
 import tomasulo.api.SimulationSnapshot;
-import tomasulo.demo.DemoEngine;
 import tomasulo.memory.SimConfig;
 import tomasulo.testutil.Programs;
 
-/** Next, previous, run to end, reset and mode switch, driven through the stand-in engine. */
+/** Next, previous, run to end, reset and mode switch, driven through the same engine the app uses. */
 public class SimulationControllerTest {
     public static void main(String[] args) {
         startsAtCycleZero();
@@ -27,13 +26,13 @@ public class SimulationControllerTest {
     }
 
     private static SimulationController loaded(String program) {
-        SimulationController controller = new SimulationController(new DemoEngine());
+        SimulationController controller = new SimulationController(TomasuloApp.createEngine());
         controller.load(new SimConfig(), program, SimMode.TOMASULO);
         return controller;
     }
 
     static void startsAtCycleZero() {
-        SimulationController c = new SimulationController(new DemoEngine());
+        SimulationController c = new SimulationController(TomasuloApp.createEngine());
         check(!c.isLoaded(), "nothing loaded yet");
         check(!c.canGoForward(), "cannot step before loading");
         c.load(new SimConfig(), Programs.PDF_EXAMPLE, SimMode.TOMASULO);
@@ -126,7 +125,7 @@ public class SimulationControllerTest {
     }
 
     static void modeChosenBeforeLoadIsKept() {
-        SimulationController c = new SimulationController(new DemoEngine());
+        SimulationController c = new SimulationController(TomasuloApp.createEngine());
         c.setMode(SimMode.REGULAR_PIPELINE);
         equal(SimMode.REGULAR_PIPELINE, c.getMode(), "mode remembered");
         check(!c.isLoaded(), "still nothing loaded");

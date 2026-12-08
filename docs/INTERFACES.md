@@ -151,42 +151,52 @@ BranchResolution resolveBranch(String branchStationTag, boolean actuallyTaken,
 BranchUnit copy()
 ```
 
-## M3 — Execution and CDB (`tomasulo.execution`, `tomasulo.testing`)
+## M3 — Execute, write-back and engine (`tomasulo.engine`, `tomasulo.execution`)
 
 Status: implemented and tested.
+
+### TomasuloEngine — the cycle engine (implements `SimulationEngine`)
+
+```java
+new TomasuloEngine()                       // public no-argument constructor
+void load(SimConfig config, String programText, SimMode mode)   // parses with ProgramParser; SimulationException if bad
+SimulationSnapshot snapshot()              // cycle 0 right after load
+SimulationSnapshot step()                  // one cycle: write-back, then execute, then issue
+boolean isFinished()
+```
+
+To use it in the window: `java -Dtomasulo.engine=tomasulo.engine.TomasuloEngine tomasulo.gui.TomasuloApp`, or return `new TomasuloEngine()` from `TomasuloApp.createTomasuloEngine()`. `ModeEngine` already sends regular-pipeline mode to M1's engine.
+
+Snapshot contents: one timing row per issued instruction and loop iteration (flushed instructions are removed), the five station groups (`A` is the effective address once known, "Left" is the execute cycles left), up to 8 queued instructions, both register files with their `Qi` tags, the bus value and the tags that lost the bus, a copy of the cache, and event sentences.
 
 ### ExecutionUnit — execute and write-back stages
 
 ```java
 ExecutionUnit(SimConfig config)
-
-// call in this order every cycle, before issue
-BusResult writeBack(int cycle, StationGroups stations, RegisterStatusTable regStatus,
-                    BranchUnit branchUnit, RegisterWriter registers)        // null if nothing was ready
-BranchResolution execute(int cycle, StationGroups stations, RegisterStatusTable regStatus,
-                         BranchUnit branchUnit, InstructionQueue queue,
-                         Cache cache, Memory memory)                       // non-null when a branch finished
-
-Integer cyclesLeft(String stationTag)   // for the GUI's "cycles left" column, null if not started
-Timing  timing(long issueOrder)         // execStart, execEnd, writeBack (null = not yet / never)
-ExecutionUnit copy()
-
-interface RegisterWriter { void write(String register, Number value); }   // "F2" gets a Double, "R1" a Long
-BusResult: tag, value, issueOrder, registersWritten, waiting               // waiting = tags that lost the bus
+BusResult writeBack(int cycle, StationGroups, RegisterStatusTable, BranchUnit, RegisterWriter)   // null if nothing ready
+BranchResolution execute(int cycle, StationGroups, RegisterStatusTable, BranchUnit,
+                         InstructionQueue, Cache, Memory)                                   // non-null when a branch finished
+Integer cyclesLeft(String stationTag)      // null if not started
+Timing  timing(long issueOrder)            // execStart, execEnd, writeBack (null = not yet / never)
 ```
 
-- Bus rule: oldest instruction (smallest issue order) first.
-- Loads and stores take the number of cycles `Cache.access` returns (answers the load/store latency question above: only the cache cycles, as in lecture 13). Stores and branches never use the bus.
-- Branch outcomes are passed to `BranchUnit.resolveBranch` as soon as the branch finishes executing.
+- Bus rule: the oldest instruction (smallest issue order) wins; the others wait a cycle.
+- Loads and stores take the cycles `Cache.access` returns (only the cache cycles, as in lecture 13). Stores and branches never use the bus.
+- Branch outcomes go to `BranchUnit.resolveBranch` as soon as the branch finishes executing.
+
+### RegisterFile — FP and integer registers
+
+```java
+RegisterFile(SimConfig config)             // preloaded with the user's values; R0 is always 0
+long getIntRegister(int i)   double getFpRegister(int i)     // implements RegisterFileView (M2)
+void write(String register, Number value)                    // "R3" or "F2", used by the CDB
+long[] intValues()   double[] fpValues()   RegisterFile copy()
+```
 
 ### TestRunner — checks a program against a hand-traced table
 
 ```java
-interface ProgramRunner { List<Row> run(SimConfig config, String programText); }   // the loop plugs in here
-Row(String instruction, Integer issue, Integer execStart, Integer execEnd, Integer writeBack)
-
-new TestRunner(runner).runAll(Paths.get("tests"));   // every NAME.txt with a NAME.expected; true if all pass
-List<String> check(Path program, Path expected)       // one message per difference
+new TestRunner(new RegularPipelineRunner(new TomasuloEngine(), SimMode.TOMASULO)).runAll(Paths.get("tests"));
 ```
 
-The `.expected` format is described in `docs/report/M3-execution-and-cdb.md`. Flushed instructions should not appear in the rows the loop returns.
+Runs every `tests/NAME.txt` that has a `NAME.expected` next to it (so `NAME.regular.expected` files are skipped). The format is in `docs/report/M3-execution-and-cdb.md`.

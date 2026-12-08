@@ -79,4 +79,4 @@ Unit tests: `ProgramParserTest` (every opcode and format, labels, comments, each
 | `tests/m1_bad_input.txt` | wrong opcode, missing operand, missing label, bad operands: each reported with its line | `m1_bad_input.errors` |
 | `tests/m1_mode_comparison.txt` | the same code takes more cycles in the regular pipeline | `m1_mode_comparison.regular.expected` (29 cycles) and `m1_mode_comparison.expected` (Tomasulo, 24 cycles) |
 
-The regular tables use the `.regular.expected` name so that `TestRunner.runAll`, which runs every `NAME.expected` with the Tomasulo engine, does not pick them up. The Tomasulo table for `m1_mode_comparison` and the PDF example in Tomasulo mode (see also `m3_spec_loop`) will be checked when the real cycle engine replaces the stand-in.
+The regular tables use the `.regular.expected` name so that `TestRunner.runAll`, which runs every `NAME.expected` with the Tomasulo engine, does not pick them up. The Tomasulo table for `m1_mode_comparison` is checked against M3's cycle engine (by `TomasuloEngineTest`) and matches it cycle for cycle.
