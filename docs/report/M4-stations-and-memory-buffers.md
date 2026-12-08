@@ -47,6 +47,8 @@ The Java demos were run in Eclipse. After PR #2 merged, the station and memory p
 
 To run the Member 4 demos, open Micro_project in Eclipse. In src → tomasulo.stations, right-click StationGroup.java and choose Run As → Java Application. Repeat for LoadStoreBuffer.java and check the results in the Console.
 
+I verified three memory-ordering cases in the Tomasulo GUI launched from Eclipse. For the same-address store followed by a load, the store finished in cycle 12, the load started in cycle 13, and F4 received 5.0 in cycle 14. In the reverse case, the load read the old value of 0.0 before the store began in cycle 13. For accesses at addresses 32 and 48 with 16-byte cache blocks, the store ran in cycles 2–12 and the load ran in cycles 3–13, confirming that accesses to different blocks can overlap.
+
 ### MIPS test programs
 
 For these cases, start with `R1 = 32`, `F2 = 5.0`, and double values 2.0 and 7.0 at addresses 32 and 40, respectively. The table records the expected results for the end-to-end simulator runs.
