@@ -24,10 +24,6 @@ import tomasulo.api.SimulationEngine;
 import tomasulo.api.SimulationException;
 import tomasulo.memory.SimConfig;
 
-/**
- * The simulator window: a Setup tab for the inputs, a Simulation tab for the machine state, and a control bar
- * (start, previous cycle, next cycle, run to end, reset, mode switch) that is always visible.
- */
 public final class MainWindow extends JFrame {
     private final SimulationController controller;
     private final SetupPanel setup = new SetupPanel();
@@ -64,7 +60,7 @@ public final class MainWindow extends JFrame {
         refresh();
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1000, 640));
-        // Fit small laptop screens: never open taller or wider than the usable desktop area.
+
         java.awt.Rectangle usable = java.awt.GraphicsEnvironment.isHeadless()
                 ? new java.awt.Rectangle(0, 0, 1300, 880)
                 : java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
@@ -72,14 +68,11 @@ public final class MainWindow extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    // ---------------------------------------------------------------- actions (package-private so tests can call them)
-
     SetupPanel setupPanel() { return setup; }
     SimulationPanel simulationPanel() { return simulation; }
     JTabbedPane tabs() { return tabs; }
     SimulationController controller() { return controller; }
 
-    /** Reads the setup screen, loads the program and shows cycle 0. Problems are shown in a dialog. */
     void startSimulation() {
         ConfigModel.Result result = setup.readConfig();
         if (!result.isValid()) {
@@ -137,8 +130,6 @@ public final class MainWindow extends JFrame {
         }
         refresh();
     }
-
-    // ---------------------------------------------------------------- drawing
 
     private void refresh() {
         boolean loaded = controller.isLoaded();

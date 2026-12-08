@@ -6,16 +6,9 @@ import java.util.List;
 
 import tomasulo.memory.Cache;
 
-/**
- * The full machine state at the end of one cycle: everything the GUI draws.
- *
- * <p>Values are plain strings that the engine has already formatted, so the GUI does no arithmetic. An empty string
- * means "nothing here". Snapshots are immutable; the engine builds one per cycle with {@link Builder}.
- */
 public final class SimulationSnapshot {
     public static final int REGISTER_COUNT = 32;
 
-    /** One row of the timing table: one dynamic instruction (one loop iteration of one instruction). */
     public static final class TimingRow {
         private final String instruction;
         private final int iteration;
@@ -24,7 +17,6 @@ public final class SimulationSnapshot {
         private final Integer execEnd;
         private final Integer writeBack;
 
-        /** A cycle number that has not happened yet is null. */
         public TimingRow(String instruction, int iteration, Integer issue, Integer execStart,
                          Integer execEnd, Integer writeBack) {
             this.instruction = instruction;
@@ -43,7 +35,6 @@ public final class SimulationSnapshot {
         public Integer getWriteBack() { return writeBack; }
     }
 
-    /** One reservation station or load/store buffer entry, with the fields from the lectures. */
     public static final class StationRow {
         private final String tag;
         private final boolean busy;
@@ -68,7 +59,6 @@ public final class SimulationSnapshot {
             this.cyclesLeft = cyclesLeft;
         }
 
-        /** A free entry. */
         public static StationRow empty(String tag) {
             return new StationRow(tag, false, "", "", "", "", "", "", null);
         }
@@ -80,13 +70,12 @@ public final class SimulationSnapshot {
         public String getVk() { return vk; }
         public String getQj() { return qj; }
         public String getQk() { return qk; }
-        /** The effective address (the "A" field), or empty if it is not known yet. */
+
         public String getAddress() { return address; }
-        /** Execution cycles still to run, or null if the entry is idle or has not started. */
+
         public Integer getCyclesLeft() { return cyclesLeft; }
     }
 
-    /** All entries of one station group or buffer, for example "FP add/sub" or "Load buffers". */
     public static final class StationGroupView {
         private final String name;
         private final List<StationRow> rows;
@@ -100,7 +89,6 @@ public final class SimulationSnapshot {
         public List<StationRow> getRows() { return rows; }
     }
 
-    /** The result that was put on the common data bus this cycle. */
     public static final class CdbBroadcast {
         private final String tag;
         private final String value;
@@ -154,27 +142,26 @@ public final class SimulationSnapshot {
     public boolean isFinished() { return finished; }
     public List<TimingRow> getTiming() { return timing; }
     public List<StationGroupView> getGroups() { return groups; }
-    /** Instructions waiting to be issued, next one first. */
+
     public List<String> getQueue() { return queue; }
     public long getIntRegister(int i) { return intRegisters[i]; }
     public double getFpRegister(int i) { return fpRegisters[i]; }
-    /** The tag of the station that will produce the register's next value, or empty if none. */
+
     public String getIntStatus(int i) { return intStatus[i]; }
     public String getFpStatus(int i) { return fpStatus[i]; }
-    /** What went on the bus this cycle, or null if nothing did. */
+
     public CdbBroadcast getCdb() { return cdb; }
-    /** Tags that had a result ready this cycle but lost the bus arbitration. */
+
     public List<String> getCdbWaiting() { return cdbWaiting; }
-    /** A copy of the data cache for this cycle (M5's class), or null if the engine has no cache. */
+
     public Cache getCache() { return cache; }
-    /** Short sentences describing what happened this cycle, oldest first. */
+
     public List<String> getEvents() { return events; }
 
     public static Builder builder() {
         return new Builder();
     }
 
-    /** Collects the pieces of a snapshot. All lists are copied by {@link #build()}. */
     public static final class Builder {
         private int cycle;
         private SimMode mode = SimMode.TOMASULO;

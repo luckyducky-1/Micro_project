@@ -14,14 +14,6 @@ import tomasulo.api.SimulationSnapshot;
 import tomasulo.api.SimulationSnapshot.TimingRow;
 import tomasulo.memory.SimConfig;
 
-/**
- * M6's three test programs (tests/m6_*.txt) with the expected results written down in docs/report/M6-gui.md before
- * they were run. Run from the project root so the relative paths resolve.
- *
- * <p>The cycle numbers follow M3's engine: an instruction executes from the cycle after it issues, a result is
- * written the cycle after execution ends and can be used the cycle after that, and a load or store takes what the
- * cache returns (hit latency, plus the miss penalty for each missing block). Stores never write back.
- */
 public class M6ProgramsTest {
     public static void main(String[] args) throws IOException {
         stepThroughPdfExample();
@@ -43,7 +35,6 @@ public class M6ProgramsTest {
         equal(write, r.getWriteBack(), "row " + index + " write result");
     }
 
-    /** M6 test 1: next and previous cycle show matching state all the way through the PDF example. */
     static void stepThroughPdfExample() throws IOException {
         SimConfig config = new SimConfig();
         config.setFpRegister(4, 2.0);
@@ -61,7 +52,6 @@ public class M6ProgramsTest {
         row(rows, 1, "ADDI R2, R0, #32", 2, 3, 3, 4);
         row(rows, 2, "LOOP: L.D F0, 0(R1)", 3, 4, 14, 15);
 
-        // Walk back to cycle 0 and forward again: every cycle must show the same state both ways.
         int last = c.getCycle();
         int[] timingRowsAtCycle = new int[last + 1];
         SimulationSnapshot[] seen = new SimulationSnapshot[last + 1];
@@ -83,7 +73,6 @@ public class M6ProgramsTest {
         }
     }
 
-    /** M6 test 2: every input changes what the simulator shows. Same program, two configurations. */
     static void customConfiguration() throws IOException {
         String program = read("m6_custom_configuration.txt");
 
@@ -118,7 +107,6 @@ public class M6ProgramsTest {
         equal(0, endB.getCache().getHits(), "no hits with 8-byte blocks");
     }
 
-    /** M6 test 3: values typed on the setup screen appear in the register tables and are used. */
     static void registerPreload() throws IOException {
         SimConfig config = new SimConfig();
         config.setIntRegister(1, 16);

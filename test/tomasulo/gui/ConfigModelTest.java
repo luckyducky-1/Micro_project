@@ -7,7 +7,6 @@ import java.util.Map;
 
 import tomasulo.memory.SimConfig;
 
-/** Reading the setup form: parsing, error messages, and M5's validation rules. */
 public class ConfigModelTest {
     public static void main(String[] args) {
         defaultsAreValidAndMatchSimConfig();

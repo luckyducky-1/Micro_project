@@ -8,10 +8,6 @@ import java.io.File;
 import javax.imageio.ImageIO;
 import javax.swing.SwingUtilities;
 
-/**
- * Saves the screenshots used in the report (docs/report/M6-gui.md): the setup screen, the simulation screen in the
- * middle of the PDF example, and the finished run. Usage: {@code java tomasulo.gui.ScreenshotTool <output folder>}.
- */
 public class ScreenshotTool {
     public static void main(String[] args) throws Exception {
         if (GraphicsEnvironment.isHeadless()) {

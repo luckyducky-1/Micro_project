@@ -9,7 +9,6 @@ import tomasulo.api.SimulationSnapshot;
 import tomasulo.engine.TomasuloEngine;
 import tomasulo.memory.SimConfig;
 
-/** What the user sees in each table, checked as plain text. Uses a one-instruction program with known timing. */
 public class SnapshotViewsTest {
     public static void main(String[] args) {
         timingTableShowsCyclesAsTheyHappen();

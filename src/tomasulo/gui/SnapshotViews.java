@@ -10,12 +10,6 @@ import tomasulo.api.SimulationSnapshot.TimingRow;
 import tomasulo.memory.Cache;
 import tomasulo.memory.CacheLine;
 
-/**
- * Turns a snapshot into the rows and headers of each table on the simulation screen.
- *
- * <p>All the "what does the user see" decisions are here, as plain arrays of text, so they can be tested without
- * opening a window. The Swing panels only copy these rows into table models.
- */
 public final class SnapshotViews {
     public static final String[] TIMING_HEADERS = {"#", "Instruction", "Iter", "Issue", "Exec start", "Exec end", "Write result"};
     public static final String[] STATION_HEADERS = {"Tag", "Busy", "Op", "Vj", "Vk", "Qj", "Qk", "A", "Left"};
@@ -66,7 +60,6 @@ public final class SnapshotViews {
         return out;
     }
 
-    /** One row per cache line, in line order. Empty if the engine gave no cache. */
     public static Object[][] cacheRows(SimulationSnapshot s) {
         Cache cache = s.getCache();
         if (cache == null) {
@@ -98,7 +91,6 @@ public final class SnapshotViews {
         return "Hits: " + hits + "   Misses: " + misses + "   Hit rate: " + rate;
     }
 
-    /** The instruction queue, next instruction first. */
     public static String[] queueLines(SimulationSnapshot s) {
         List<String> queue = s.getQueue();
         String[] out = new String[queue.size()];
@@ -108,7 +100,6 @@ public final class SnapshotViews {
         return out;
     }
 
-    /** What is on the common data bus this cycle, including results that lost the arbitration. */
     public static String cdbText(SimulationSnapshot s) {
         CdbBroadcast cdb = s.getCdb();
         StringBuilder sb = new StringBuilder();
@@ -131,7 +122,6 @@ public final class SnapshotViews {
         return s.getEvents().isEmpty() ? "" : String.join("\n", s.getEvents());
     }
 
-    /** Cycle numbers that have not happened yet show as an empty cell. */
     private static Object cell(Integer value) {
         return value == null ? "" : value;
     }

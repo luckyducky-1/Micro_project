@@ -10,7 +10,6 @@ import tomasulo.api.SimulationSnapshot;
 import tomasulo.memory.SimConfig;
 import tomasulo.testutil.Programs;
 
-/** Next, previous, run to end, reset and mode switch, driven through the same engine the app uses. */
 public class SimulationControllerTest {
     public static void main(String[] args) {
         startsAtCycleZero();

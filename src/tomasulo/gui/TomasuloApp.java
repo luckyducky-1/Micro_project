@@ -7,14 +7,6 @@ import tomasulo.api.SimulationEngine;
 import tomasulo.engine.TomasuloEngine;
 import tomasulo.pipeline.ModeEngine;
 
-/**
- * Starts the simulator window.
- *
- * <p>The GUI runs against any {@link SimulationEngine}. Tomasulo mode uses M3's {@link TomasuloEngine}.
- * To run another engine without editing this file, pass its class name:
- * {@code java -Dtomasulo.engine=tomasulo.engine.TomasuloEngine tomasulo.gui.TomasuloApp}
- * (the class needs a public no-argument constructor).
- */
 public final class TomasuloApp {
     private TomasuloApp() {
     }
@@ -23,12 +15,10 @@ public final class TomasuloApp {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (Exception ignored) {
-            // The default look and feel is fine.
         }
         SwingUtilities.invokeLater(() -> new MainWindow(createEngine()).setVisible(true));
     }
 
-    /** The engine for the window: the regular pipeline (M1) for that mode, the chosen engine for Tomasulo mode. */
     static SimulationEngine createEngine() {
         return new ModeEngine(createTomasuloEngine());
     }

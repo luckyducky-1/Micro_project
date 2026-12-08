@@ -1,6 +1,5 @@
 package tomasulo.api;
 
-/** The two ways the simulator can run a program. The GUI switches between them. */
 public enum SimMode {
     TOMASULO("Tomasulo (out of order)"),
     REGULAR_PIPELINE("Regular pipeline (in order)");

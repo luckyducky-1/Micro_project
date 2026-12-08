@@ -1,6 +1,5 @@
 package tomasulo.testutil;
 
-/** Tiny assertion helpers for the plain-Java tests (the project has no JUnit). Each failure throws with a message. */
 public final class Check {
     private Check() {
     }

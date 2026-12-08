@@ -10,10 +10,6 @@ import javax.swing.SwingUtilities;
 
 import tomasulo.api.SimMode;
 
-/**
- * Drives the real window: type into the setup screen, press the buttons, read the result. Needs a display, so it
- * says "skipped" on a headless machine instead of failing.
- */
 public class MainWindowTest {
     public static void main(String[] args) throws Exception {
         if (GraphicsEnvironment.isHeadless()) {
@@ -68,7 +64,6 @@ public class MainWindowTest {
     }
 
     static void badInputStaysOnTheSetupScreen() {
-        // The dialog would block the test, so check the form directly: it must report the problem and not load.
         MainWindow w = window();
         try {
             w.setupPanel().setField("blockSize", "12");

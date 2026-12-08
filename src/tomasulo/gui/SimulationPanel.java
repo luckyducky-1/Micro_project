@@ -25,11 +25,6 @@ import javax.swing.table.DefaultTableModel;
 import tomasulo.api.SimulationSnapshot;
 import tomasulo.api.SimulationSnapshot.StationGroupView;
 
-/**
- * The state of the machine at one cycle: timing table, stations and buffers, both register files with their
- * register status, the cache, the instruction queue, the common data bus and a log of what happened.
- * {@link #showSnapshot} redraws everything from a snapshot; the panel keeps no state of its own.
- */
 final class SimulationPanel extends JPanel {
     private static final Color BUSY = new Color(255, 244, 200);
     private static final Color PENDING = new Color(255, 230, 230);
@@ -72,7 +67,6 @@ final class SimulationPanel extends JPanel {
         showSnapshot(null);
     }
 
-    /** Redraws every view from the snapshot. Null clears the screen. */
     void showSnapshot(SimulationSnapshot s) {
         if (s == null) {
             timingModel.setDataVector(new Object[0][], SnapshotViews.TIMING_HEADERS);
@@ -106,8 +100,6 @@ final class SimulationPanel extends JPanel {
         eventsArea.setText(SnapshotViews.eventsText(s));
         eventsArea.setCaretPosition(0);
     }
-
-    // ---------------------------------------------------------------- stations
 
     private void showStations(SimulationSnapshot s) {
         List<String> names = new ArrayList<>();
@@ -147,8 +139,6 @@ final class SimulationPanel extends JPanel {
         }
         return null;
     }
-
-    // ---------------------------------------------------------------- the other boxes
 
     private JScrollPane registerBox(String title, ReadOnlyModel model, boolean shadePending) {
         JTable table = new JTable(model);
@@ -211,7 +201,6 @@ final class SimulationPanel extends JPanel {
         });
     }
 
-    /** A table model the user cannot edit. */
     private static final class ReadOnlyModel extends DefaultTableModel {
         @Override
         public boolean isCellEditable(int row, int column) {
@@ -219,10 +208,6 @@ final class SimulationPanel extends JPanel {
         }
     }
 
-    /**
-     * Shades a row when the cell in {@code column} equals {@code marker}; with a null marker, when that cell is not
-     * empty. Used for busy stations and for registers that are waiting on a station.
-     */
     private static final class RowShader extends DefaultTableCellRenderer {
         private final int column;
         private final String marker;

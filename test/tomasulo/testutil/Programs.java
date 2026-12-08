@@ -1,11 +1,9 @@
 package tomasulo.testutil;
 
-/** Programs shared by several tests. */
 public final class Programs {
     private Programs() {
     }
 
-    /** The example from the project description. */
     public static final String PDF_EXAMPLE = String.join("\n",
             "ADDI R1, R0, #0",
             "ADDI R2, R0, #32",

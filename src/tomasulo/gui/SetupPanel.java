@@ -28,12 +28,7 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.table.AbstractTableModel;
 
-/**
- * The input screen: the program, every latency and size, the cache settings and the register values.
- * It only holds text. {@link #readConfig()} turns it into a {@code SimConfig} through {@link ConfigModel}.
- */
 final class SetupPanel extends JPanel {
-    /** The example from the project description. */
     static final String PDF_EXAMPLE = String.join("\n",
             "ADDI R1, R0, #0",
             "ADDI R2, R0, #32",
@@ -61,8 +56,6 @@ final class SetupPanel extends JPanel {
         codeArea.setText(PDF_EXAMPLE);
     }
 
-    // ---------------------------------------------------------------- what the rest of the GUI uses
-
     String programText() {
         return codeArea.getText();
     }
@@ -72,7 +65,6 @@ final class SetupPanel extends JPanel {
         codeArea.setCaretPosition(0);
     }
 
-    /** Sets one field by its {@link ConfigModel.Field#key}. */
     void setField(String key, String value) {
         boxes.get(key).setText(value);
     }
@@ -85,7 +77,6 @@ final class SetupPanel extends JPanel {
         fpRegisters.setValueAt(value, index, 1);
     }
 
-    /** Reads every field. Check {@link ConfigModel.Result#isValid()} before using the config. */
     ConfigModel.Result readConfig() {
         Map<String, String> values = new LinkedHashMap<>();
         for (Map.Entry<String, JTextField> entry : boxes.entrySet()) {
@@ -101,8 +92,6 @@ final class SetupPanel extends JPanel {
         intRegisters.clear();
         fpRegisters.clear();
     }
-
-    // ---------------------------------------------------------------- building the screen
 
     private JPanel codePanel() {
         JPanel panel = new JPanel(new BorderLayout(0, 6));
@@ -189,7 +178,6 @@ final class SetupPanel extends JPanel {
         }
     }
 
-    /** 32 rows of (name, editable value). R0 is fixed at 0 and cannot be edited. */
     private static final class RegisterTableModel extends AbstractTableModel {
         private final char prefix;
         private final String[] values = new String[32];

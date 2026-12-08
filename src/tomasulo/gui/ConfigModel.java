@@ -11,15 +11,7 @@ import java.util.function.Function;
 
 import tomasulo.memory.SimConfig;
 
-/**
- * Turns what the user typed on the setup screen into M5's {@link SimConfig}.
- *
- * <p>The form keeps every value as text. This class parses the text, reports every problem in one list (so the user
- * can fix them all at once) and finally asks {@code SimConfig.validate()} for the rules M5 owns.
- */
 public final class ConfigModel {
-
-    /** One whole-number setting on the form. */
     public static final class Field {
         public final String key;
         public final String label;
@@ -41,7 +33,6 @@ public final class ConfigModel {
     public static final String STATIONS = "Stations and buffers (entries)";
     public static final String CACHE = "Cache and memory";
 
-    /** Every field, in the order the form shows them. */
     public static final List<Field> FIELDS = Collections.unmodifiableList(Arrays.asList(
         new Field("fpAddLatency", "FP add/sub", LATENCIES, SimConfig::getFpAddLatency, SimConfig::setFpAddLatency),
         new Field("fpMulLatency", "FP multiply", LATENCIES, SimConfig::getFpMulLatency, SimConfig::setFpMulLatency),
@@ -64,7 +55,6 @@ public final class ConfigModel {
         new Field("memorySize", "Memory size (bytes)", CACHE, SimConfig::getMemorySize, SimConfig::setMemorySize)
     ));
 
-    /** The outcome of reading the form: a usable config, or the list of problems (never both). */
     public static final class Result {
         private final SimConfig config;
         private final List<String> errors;
@@ -75,7 +65,7 @@ public final class ConfigModel {
         }
 
         public boolean isValid() { return errors.isEmpty(); }
-        /** The configuration, or null if there are errors. */
+
         public SimConfig getConfig() { return errors.isEmpty() ? config : null; }
         public List<String> getErrors() { return errors; }
     }
@@ -83,7 +73,6 @@ public final class ConfigModel {
     private ConfigModel() {
     }
 
-    /** The default value of every field, as text, keyed by {@link Field#key}. */
     public static Map<String, String> defaultValues() {
         SimConfig defaults = new SimConfig();
         Map<String, String> values = new LinkedHashMap<>();
@@ -93,7 +82,6 @@ public final class ConfigModel {
         return values;
     }
 
-    /** The value of every field in an existing config, as text. */
     public static Map<String, String> valuesOf(SimConfig config) {
         Map<String, String> values = new LinkedHashMap<>();
         for (Field f : FIELDS) {
@@ -102,13 +90,6 @@ public final class ConfigModel {
         return values;
     }
 
-    /**
-     * Parses the form.
-     *
-     * @param values   field text keyed by {@link Field#key}
-     * @param intRegs  32 texts for R0..R31 (blank means 0)
-     * @param fpRegs   32 texts for F0..F31 (blank means 0)
-     */
     public static Result build(Map<String, String> values, String[] intRegs, String[] fpRegs) {
         SimConfig config = new SimConfig();
         List<String> errors = new ArrayList<>();
