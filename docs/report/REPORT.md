@@ -13,11 +13,11 @@
 
 ## 1. Introduction
 
-*What the simulator does and what the user can enter (PDF "List of Variables").*
+The simulator runs MIPS assembly cycle by cycle in two modes. Tomasulo mode schedules ready instructions out of order, while Regular Pipeline mode executes instructions in order. The user can load a text file and configure instruction latencies, reservation station and buffer sizes, data cache size, block size, hit latency, miss penalty, memory size, and initial register values.
 
 ## 2. Overall approach
 
-*How the modules fit together: the cycle engine, the stages Issue → Execute → Write Result, and the data passed between modules.*
+The parser converts the assembly program into instructions with typed operands. The selected engine uses those instructions and the configured latencies and capacities to advance one cycle at a time. In Tomasulo mode, issue assigns instructions to stations or buffers, execution starts when operands and resources are ready, and write-result broadcasts completed register values on the common data bus. Loads and stores use byte-addressable memory and the data cache. Each cycle produces a snapshot for the GUI, which keeps earlier snapshots for backward stepping.
 
 ## 3. Modules
 
@@ -59,6 +59,7 @@ The Simulation tab shows the state at the end of the current cycle:
 - One table per station group or buffer (FP add/sub, FP mul/div, integer, load, store) shows Tag, Busy, Op, Vj, Vk, Qj, Qk, A and the execution cycles left. Busy rows are shaded.
 - The two register tables show each value and its Qi, the tag of the station that will produce the next value. Rows that are waiting on a station are shaded.
 - The data cache table shows each line's block number, address range and last-used cycle, with hit and miss counts under it.
+- In Regular Pipeline mode, the Memory tab sits next to Cache. Each row shows a byte address, up to eight bytes in hexadecimal, and the double represented by a complete eight-byte row. The view reads the selected cycle's snapshot. Yellow shading marks rows whose bytes differ from the last displayed cycle.
 - The instruction queue lists the instructions that have not issued yet, next one first.
 - The bus line shows the tag and value on the common data bus this cycle, and any result that lost the arbitration.
 - The "This cycle" box lists what happened in words, such as an issue stall or a load waiting for an older store to the same address.
@@ -68,7 +69,7 @@ The Simulation tab shows the state at the end of the current cycle:
 | Package | What it holds |
 |---|---|
 | `tomasulo.api` | The contract between the GUI and the simulator core: `SimulationEngine`, `SimulationSnapshot`, `SimMode`, `SimulationException`. |
-| `tomasulo.gui` | `MainWindow`, `SetupPanel`, `SimulationPanel`, and three classes with no Swing in them: `ConfigModel`, `SnapshotViews`, `SimulationController`. |
+| `tomasulo.gui` | `MainWindow`, `SetupPanel`, and `SimulationPanel` build the window. `MemoryTableModel` formats memory rows and identifies changed bytes. `ConfigModel`, `SnapshotViews`, and `SimulationController` handle input, display data, and cycle history. |
 
 The GUI is built around one rule: it only talks to `SimulationEngine`. It loads a program, asks for one cycle at a time, and draws the `SimulationSnapshot` it gets back. It never looks inside the engine.
 
@@ -93,9 +94,10 @@ A `SimulationSnapshot` is the full state at the end of one cycle:
 - 32 integer and 32 FP register values, with the 32 + 32 register-status tags
 - the bus broadcast (tag, value, instruction) and the tags that waited for the bus
 - a copy of the cache from `Cache.copy()`
+- a copy of regular-pipeline memory, exposed through `getMemory()`
 - event sentences for this cycle
 
-Values are already formatted as strings, so the GUI does no arithmetic. A snapshot must not share mutable objects with the engine, because the controller keeps all of them.
+The GUI formats snapshot data for display. The simulation engine computes instruction results. A snapshot must not share mutable objects with the engine, because the controller keeps all of them.
 
 #### 4. Timing conventions
 
@@ -131,9 +133,13 @@ M6 has three test programs. The expected results below were worked out by hand b
 
 In A the second load hits because it falls in the block the first load fetched. In B the 8-byte blocks make all three accesses miss (3 misses, 0 hits). With one FP add station in B, the second add cannot issue until the first one frees the station in cycle 14, and the instructions behind it issue late with it.
 
+For the Memory view check, start Regular Pipeline mode with `S.D F2, 16(R0)` and preload `F2 = 7.5`. At cycle 0 the tab shows ten preset doubles at byte addresses 0 through 72. Address 16 starts at `3.0`. At cycle 12 the store changes it to `7.5`, and the row is shaded. Previous cycle restores `3.0`.
+
+![Regular Pipeline Memory tab at cycle 12 showing 7.5 at byte address 16](img/m6-regular-memory.png)
+
 The unit tests (`ConfigModelTest`, `SimulationControllerTest`, `SnapshotViewsTest`) cover the parsing and validation of every field, Next, Previous, Run to end, Reset and the mode switch, and the text of every table. They run against the same engine the window uses.
 
-How to build and start the window is in section 5.
+How to build and start the window is in section 5 of the team report.
 
 ## 4. Test cases
 
@@ -151,6 +157,7 @@ How to build and start the window is in section 5.
 | `m6_step_through_pdf_example.txt` | M6 | Next and Previous show matching state through the PDF example | 4 iterations, 26 timing rows, `R1 = 32`; stepping back to cycle 0 and forward again shows the same snapshot at every cycle |
 | `m6_custom_configuration.txt` | M6 | Every setup input changes what the simulator shows | Run with the defaults and with a second configuration; per-instruction cycles in section 3.6 |
 | `m6_register_preload.txt` | M6 | Register values from the Setup tab are shown and used | `R1 = 16`, `F0 = 1.5`, `F2 = 2.25` give `R2 = 24`, `R3 = 12`, `F4 = 3.75`, `F6 = 3.375` |
+| `S.D F2, 16(R0)` (entered in Setup) | M6 | Regular Pipeline Memory tab and cycle history | With `F2 = 7.5`, address 16 changes from `3.0` to `7.5` at cycle 12. The row is shaded after the store. Previous cycle restores `3.0`. |
 
 ## 5. How to run
 
