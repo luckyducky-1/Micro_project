@@ -93,7 +93,7 @@ public class SnapshotViewsTest {
         c.setFpAddLatency(3);
         c.setFpMulLatency(2);
         String conflict = SnapshotViews.cdbText(snapshotAt("ADD.D F2, F0, F0\nMUL.D F4, F0, F0", c, 5));
-        check(conflict.contains("waiting: Mul1"), "the loser is listed: " + conflict);
+        check(conflict.contains("waiting: Mul1"), "The waiting station appears in the CDB view: " + conflict);
     }
 
     static void cacheTableAndSummary() {

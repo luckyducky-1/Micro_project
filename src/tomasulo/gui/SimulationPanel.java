@@ -17,11 +17,13 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
+import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
+import tomasulo.api.SimMode;
 import tomasulo.api.SimulationSnapshot;
 import tomasulo.api.SimulationSnapshot.StationGroupView;
 
@@ -37,6 +39,9 @@ final class SimulationPanel extends JPanel {
     private final ReadOnlyModel intModel = new ReadOnlyModel();
     private final ReadOnlyModel fpModel = new ReadOnlyModel();
     private final ReadOnlyModel cacheModel = new ReadOnlyModel();
+    private final MemoryTableModel memoryModel = new MemoryTableModel();
+    private final JScrollPane memoryView = memoryBox();
+    private final JTabbedPane memoryTabs = new JTabbedPane();
     private final JLabel cacheSummary = new JLabel(" ");
     private final DefaultListModel<String> queueModel = new DefaultListModel<>();
     private final JLabel cdbLabel = new JLabel("Bus idle");
@@ -46,7 +51,7 @@ final class SimulationPanel extends JPanel {
         super(new BorderLayout());
 
         JScrollPane timing = new JScrollPane(timingTable);
-        timing.setBorder(BorderFactory.createTitledBorder("Timing (one row per instruction and loop iteration)"));
+        timing.setBorder(BorderFactory.createTitledBorder("Instruction timing (by loop iteration)"));
         timing.setPreferredSize(new Dimension(900, 150));
 
         stationsPanel.setBorder(BorderFactory.createTitledBorder("Reservation stations and buffers"));
@@ -54,7 +59,8 @@ final class SimulationPanel extends JPanel {
         JPanel bottom = new JPanel(new GridLayout(1, 4, 6, 0));
         bottom.add(registerBox("Integer registers", intModel, true));
         bottom.add(registerBox("FP registers", fpModel, true));
-        bottom.add(cacheBox());
+        memoryTabs.addTab("Cache", cacheBox());
+        bottom.add(memoryTabs);
         bottom.add(sideBox());
 
         JSplitPane lower = new JSplitPane(JSplitPane.VERTICAL_SPLIT, stationsPanel, bottom);
@@ -68,6 +74,14 @@ final class SimulationPanel extends JPanel {
     }
 
     void showSnapshot(SimulationSnapshot s) {
+        boolean regular = s != null && s.getMode() == SimMode.REGULAR_PIPELINE;
+        memoryModel.showMemory(regular ? s.getMemory() : null);
+        if (regular && memoryTabs.indexOfComponent(memoryView) < 0) {
+            memoryTabs.addTab("Memory", memoryView);
+        } else if (!regular) {
+            memoryTabs.remove(memoryView);
+        }
+
         if (s == null) {
             timingModel.setDataVector(new Object[0][], SnapshotViews.TIMING_HEADERS);
             intModel.setDataVector(new Object[0][], SnapshotViews.REGISTER_HEADERS);
@@ -146,8 +160,15 @@ final class SimulationPanel extends JPanel {
             table.setDefaultRenderer(Object.class, new RowShader(2, null));
         }
         JScrollPane scroll = new JScrollPane(table);
-        scroll.setBorder(BorderFactory.createTitledBorder(title + " (shaded = waiting for a station)"));
+        scroll.setBorder(BorderFactory.createTitledBorder(title + " (shaded registers are waiting)"));
         return scroll;
+    }
+
+    private JScrollPane memoryBox() {
+        JTable table = new JTable(memoryModel);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        setWidths(table, 85, 155, 110);
+        return new JScrollPane(table);
     }
 
     private JPanel cacheBox() {
@@ -164,7 +185,7 @@ final class SimulationPanel extends JPanel {
         JList<String> queue = new JList<>(queueModel);
         queue.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
         JScrollPane queueScroll = new JScrollPane(queue);
-        queueScroll.setBorder(BorderFactory.createTitledBorder("Instruction queue (next first)"));
+        queueScroll.setBorder(BorderFactory.createTitledBorder("Instruction queue (next to issue at the top)"));
 
         JPanel cdb = new JPanel(new BorderLayout());
         cdb.setBorder(BorderFactory.createTitledBorder("Common data bus"));

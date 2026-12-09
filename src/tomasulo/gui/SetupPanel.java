@@ -164,7 +164,7 @@ final class SetupPanel extends JPanel {
 
     private void openFile() {
         JFileChooser chooser = new JFileChooser(lastDirectory);
-        chooser.setDialogTitle("Open MIPS code file");
+        chooser.setDialogTitle("Open MIPS program");
         if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }

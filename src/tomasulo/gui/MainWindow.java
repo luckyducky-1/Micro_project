@@ -76,7 +76,7 @@ public final class MainWindow extends JFrame {
     void startSimulation() {
         ConfigModel.Result result = setup.readConfig();
         if (!result.isValid()) {
-            showProblems("Please fix these inputs:", result.getErrors());
+            showProblems("Check the settings listed below.", result.getErrors());
             return;
         }
         SimConfig config = result.getConfig();
@@ -104,7 +104,7 @@ public final class MainWindow extends JFrame {
         runSafely(() -> {
             if (!controller.runToEnd(SimulationController.DEFAULT_MAX_CYCLES)) {
                 JOptionPane.showMessageDialog(this, "Stopped after " + SimulationController.DEFAULT_MAX_CYCLES
-                        + " cycles without the program finishing. Check for a loop that never ends.",
+                        + " cycles. The program is still running. Check whether a loop can exit.",
                         "Run to end", JOptionPane.WARNING_MESSAGE);
             }
         });

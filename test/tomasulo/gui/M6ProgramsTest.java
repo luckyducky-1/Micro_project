@@ -56,7 +56,7 @@ public class M6ProgramsTest {
         int[] timingRowsAtCycle = new int[last + 1];
         SimulationSnapshot[] seen = new SimulationSnapshot[last + 1];
         for (int cycle = last; cycle >= 0; cycle--) {
-            equal(cycle, c.getCycle(), "walking back");
+            equal(cycle, c.getCycle(), "Cycle after stepping back");
             seen[cycle] = c.current();
             timingRowsAtCycle[cycle] = c.current().getTiming().size();
             c.previous();
@@ -65,11 +65,11 @@ public class M6ProgramsTest {
         equal(0, timingRowsAtCycle[0], "nothing issued at cycle 0");
         for (int cycle = 1; cycle <= last; cycle++) {
             c.next();
-            equal(cycle, c.getCycle(), "walking forward");
+            equal(cycle, c.getCycle(), "Cycle after stepping forward");
             check(c.current() == seen[cycle], "cycle " + cycle + " shows the same snapshot going forward");
             boolean flushed = String.join(" ", c.current().getEvents()).contains("Flushed");
             check(timingRowsAtCycle[cycle] >= timingRowsAtCycle[cycle - 1] || flushed,
-                    "rows only disappear when a wrong branch guess flushes them (cycle " + cycle + ")");
+                    "Timing rows disappear only after a branch misprediction (cycle " + cycle + ")");
         }
     }
 

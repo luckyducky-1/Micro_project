@@ -80,7 +80,7 @@ public class ConfigModelTest {
 
     static void notANumberIsReportedByName() {
         ConfigModel.Result r = buildWith("cacheSize", "abc");
-        check(!r.isValid(), "text instead of a number must be rejected");
+        check(!r.isValid(), "Cache size rejects nonnumeric input");
         check(r.getConfig() == null, "no config when invalid");
         check(r.getErrors().get(0).contains("Cache size"), "message names the field: " + r.getErrors());
         check(r.getErrors().get(0).contains("abc"), "message quotes the bad text: " + r.getErrors());
@@ -132,7 +132,7 @@ public class ConfigModelTest {
 
     static void blankRegistersMeanZero() {
         ConfigModel.Result r = build(ConfigModel.defaultValues(), null, null);
-        check(r.isValid(), "no register text at all is fine");
+        check(r.isValid(), "Blank register values default to zero");
         equal(0L, r.getConfig().getIntRegister(7), "R7");
         equal(0.0, r.getConfig().getFpRegister(7), "F7");
     }
