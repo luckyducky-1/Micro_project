@@ -5,6 +5,9 @@ import java.nio.ByteOrder;
 
 /** Byte-addressable data memory: one array element per address. Multi-byte values are little-endian. */
 public class Memory {
+    /** The ten doubles from the project clarifications, stored at addresses 0-79 (8 bytes each). */
+    private static final double[] INITIAL_DATA = {4.0, 2.0, 3.0, 6.0, 5.0, 10.0, 7.0, 8.0, 9.0, 9.0};
+
     private final byte[] bytes;
     private final ByteBuffer view;
 
@@ -14,6 +17,13 @@ public class Memory {
         }
         bytes = new byte[sizeBytes];
         view = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    }
+
+    /** Memory as every simulation starts: INITIAL_DATA at addresses 0-79, every other byte 0. */
+    public static Memory withInitialData(int sizeBytes) {
+        Memory memory = new Memory(sizeBytes);
+        memory.preloadDoubles(0, INITIAL_DATA);
+        return memory;
     }
 
     public int size() {

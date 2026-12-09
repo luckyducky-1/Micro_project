@@ -5,6 +5,7 @@ public class CacheTest {
     public static void main(String[] args) {
         lineCountIsCacheSizeOverBlockSize();
         startsEmpty();
+        startsEmptyEvenWithInitialMemoryData();
         blockAndOffset();
         findLineOnEmptyCacheReturnsNull();
         findLineSearchesEveryLine();
@@ -203,6 +204,20 @@ public class CacheTest {
         for (CacheLine line : cache(64, 16).getLines()) {
             check(!line.isValid(), "every line should start invalid");
         }
+    }
+
+    static void startsEmptyEvenWithInitialMemoryData() {
+        SimConfig config = new SimConfig();
+        Memory memory = Memory.withInitialData(config.getMemorySize());
+        Cache cache = new Cache(config);
+        for (CacheLine line : cache.getLines()) {
+            check(!line.isValid(), "the initial memory data must not be preloaded into the cache");
+        }
+        check(cache.getHits() == 0 && cache.getMisses() == 0, "counters should start at 0");
+
+        AccessResult first = cache.access(0, 8, false, 1);
+        check(!first.isHit() && first.getCycles() == 1 + 10, "the first L.D of address 0 should miss: 1 + 10 cycles");
+        check(memory.readDouble(0) == 4.0, "the missed load should still read 4.0 from memory");
     }
 
     static void blockAndOffset() {

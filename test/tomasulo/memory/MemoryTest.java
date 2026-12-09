@@ -17,7 +17,63 @@ public class MemoryTest {
         rejectsNonPositiveSize();
         preloadDoublesFillsConsecutiveSlots();
         copyIsDeep();
+        initialDataHoldsTenDoubles();
+        initialDataUsesEightLittleEndianBytesEach();
+        initialDataLeavesTheRestZero();
+        storeOverInitialDataChangesItsBytes();
+        initialDataNeedsEightyBytes();
         System.out.println("All Memory tests passed.");
+    }
+
+    private static final double[] CLARIFICATION_VALUES = {4.0, 2.0, 3.0, 6.0, 5.0, 10.0, 7.0, 8.0, 9.0, 9.0};
+
+    static void initialDataHoldsTenDoubles() {
+        Memory memory = Memory.withInitialData(SIZE);
+        check(memory.size() == SIZE, "size should be " + SIZE);
+        for (int i = 0; i < CLARIFICATION_VALUES.length; i++) {
+            check(memory.readDouble(i * 8) == CLARIFICATION_VALUES[i],
+                    "address " + (i * 8) + " should hold " + CLARIFICATION_VALUES[i]);
+        }
+    }
+
+    static void initialDataUsesEightLittleEndianBytesEach() {
+        Memory memory = Memory.withInitialData(SIZE);
+        for (int i = 0; i < CLARIFICATION_VALUES.length; i++) {
+            check(bytesAt(memory, i * 8) == Double.doubleToLongBits(CLARIFICATION_VALUES[i]),
+                    "bytes " + (i * 8) + ".." + (i * 8 + 7) + " should be the IEEE-754 bits of " + CLARIFICATION_VALUES[i]);
+        }
+        // 4.0 = 0x4010000000000000: the low seven bytes are 0 and the sign/exponent byte comes last.
+        check(memory.getByte(7) == 0x40 && memory.getByte(6) == 0x10 && memory.getByte(0) == 0,
+                "4.0 should be stored little-endian at addresses 0..7");
+    }
+
+    static void initialDataLeavesTheRestZero() {
+        Memory memory = Memory.withInitialData(SIZE);
+        for (int address = 80; address < SIZE; address++) {
+            check(memory.getByte(address) == 0, "address " + address + " should start at 0");
+        }
+    }
+
+    static void storeOverInitialDataChangesItsBytes() {
+        // The clarification's example: S.D of 6.0 to address 16 replaces 3.00.
+        Memory memory = Memory.withInitialData(SIZE);
+        memory.writeDouble(16, 6.0);
+        check(bytesAt(memory, 16) == 0x4018000000000000L, "bytes 16..23 should hold the bits of 6.0");
+        check(memory.readDouble(8) == 2.0 && memory.readDouble(24) == 6.0, "neighbouring values must not change");
+    }
+
+    static void initialDataNeedsEightyBytes() {
+        check(Memory.withInitialData(80).readDouble(72) == 9.0, "80 bytes should be enough for the ten doubles");
+        expectThrows(() -> Memory.withInitialData(79), "Memory.withInitialData(79)");
+    }
+
+    /** Reads 8 bytes one at a time, lowest address = lowest byte, without going through readDouble. */
+    private static long bytesAt(Memory memory, int address) {
+        long bits = 0;
+        for (int k = 7; k >= 0; k--) {
+            bits = (bits << 8) | (memory.getByte(address + k) & 0xFF);
+        }
+        return bits;
     }
 
     static void copyIsDeep() {
