@@ -57,6 +57,10 @@ Loads and stores take the cycles the cache returns (hit latency, plus the miss p
 
 Example, `tests/m1_mode_comparison.txt` (default settings): the three `ADD.D` behind a `L.D` + `MUL.D` finish in cycle 10 under Tomasulo, so the program ends in cycle 24; in the regular pipeline they cannot start until the `MUL.D` has started, and write back in order, so it ends in cycle 29.
 
+**Memory.** The mode starts from M5's shared initial memory (`Memory.withInitialData`, the ten preset doubles at addresses 0 to 79, everything else zero), so both modes begin with the same contents. Every snapshot carries a copy of the memory (`SimulationSnapshot.getMemory()`), so the GUI can show the initial values and see them change after a store. The cache still starts empty, so the first load from address 0 misses.
+
+**Memory.** The mode starts from M5's shared initial memory (`Memory.withInitialData`, the ten preset doubles at addresses 0 to 79, everything else zero), so both modes begin with the same contents. Every snapshot carries a copy of the memory (`SimulationSnapshot.getMemory()`), so the GUI can show the initial values and see them change after a store. The cache still starts empty, so the first load from address 0 misses.
+
 `RegularPipelineRunner` runs an engine to the end and returns its timing table in the `TestRunner` row format. `ModeEngine` is what the window uses: it sends `TOMASULO` mode to the Tomasulo engine and `REGULAR_PIPELINE` mode to this one.
 
 ## 4. Code

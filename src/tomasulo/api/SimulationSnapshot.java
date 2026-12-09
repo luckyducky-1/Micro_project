@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 import tomasulo.memory.Cache;
+import tomasulo.memory.Memory;
 
 public final class SimulationSnapshot {
     public static final int REGISTER_COUNT = 32;
@@ -118,6 +119,7 @@ public final class SimulationSnapshot {
     private final CdbBroadcast cdb;
     private final List<String> cdbWaiting;
     private final Cache cache;
+    private final Memory memory;
     private final List<String> events;
 
     private SimulationSnapshot(Builder b) {
@@ -134,6 +136,7 @@ public final class SimulationSnapshot {
         this.cdb = b.cdb;
         this.cdbWaiting = Collections.unmodifiableList(new ArrayList<>(b.cdbWaiting));
         this.cache = b.cache;
+        this.memory = b.memory;
         this.events = Collections.unmodifiableList(new ArrayList<>(b.events));
     }
 
@@ -155,6 +158,8 @@ public final class SimulationSnapshot {
     public List<String> getCdbWaiting() { return cdbWaiting; }
 
     public Cache getCache() { return cache; }
+    /** A copy of the data memory for this cycle, or null if the engine does not provide it. */
+    public Memory getMemory() { return memory; }
 
     public List<String> getEvents() { return events; }
 
@@ -176,6 +181,7 @@ public final class SimulationSnapshot {
         private CdbBroadcast cdb;
         private final List<String> cdbWaiting = new ArrayList<>();
         private Cache cache;
+        private Memory memory;
         private final List<String> events = new ArrayList<>();
 
         private static String[] emptyStatus() {
@@ -197,6 +203,7 @@ public final class SimulationSnapshot {
         public Builder cdb(CdbBroadcast cdb) { this.cdb = cdb; return this; }
         public Builder addCdbWaiting(String tag) { cdbWaiting.add(tag); return this; }
         public Builder cache(Cache cache) { this.cache = cache; return this; }
+        public Builder memory(Memory memory) { this.memory = memory; return this; }
         public Builder addEvent(String event) { events.add(event); return this; }
 
         public SimulationSnapshot build() {

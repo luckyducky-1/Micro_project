@@ -132,7 +132,12 @@ public class RegularPipelineEngine implements SimulationEngine {
         this.config = config;
         this.program = parsed;
         this.cache = new Cache(config);
-        this.memory = new Memory(config.getMemorySize());
+        try {
+            this.memory = Memory.withInitialData(config.getMemorySize());
+        } catch (IllegalArgumentException ex) {
+            throw new SimulationException("Memory size " + config.getMemorySize() + " is too small: the initial data "
+                    + "needs at least 80 bytes.");
+        }
         this.intRegs = new long[SimulationSnapshot.REGISTER_COUNT];
         this.fpRegs = new double[SimulationSnapshot.REGISTER_COUNT];
         for (int i = 0; i < SimulationSnapshot.REGISTER_COUNT; i++) {
@@ -158,7 +163,7 @@ public class RegularPipelineEngine implements SimulationEngine {
         SimulationSnapshot.Builder b = SimulationSnapshot.builder()
                 .cycle(cycle).mode(SimMode.REGULAR_PIPELINE).finished(isFinished())
                 .intRegisters(intRegs.clone()).fpRegisters(fpRegs.clone())
-                .cdb(cdb).cache(cache.copy());
+                .cdb(cdb).cache(cache.copy()).memory(memory.copy());
 
         for (Dyn d : dyns) {
             b.addTiming(new TimingRow(d.in.getText(), d.iteration, d.issue, d.execStart, d.execEnd, d.writeBack));
