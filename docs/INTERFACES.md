@@ -19,6 +19,13 @@ new ModeEngine(tomasuloEngine)                       // the GUI's engine: picks 
 new RegularPipelineRunner().run(config, text)        // TestRunner.ProgramRunner: timing table of the regular pipeline
 ```
 
+SimulationSnapshot.getMemory()                       // copy of the data memory for that cycle, null if the engine does not provide it (M6 reads it; M3 can fill it the same way: builder.memory(memory.copy()))
+```
+
+The regular pipeline starts from `Memory.withInitialData(config.getMemorySize())` (M5's ten doubles); a memory smaller than 80 bytes is rejected with a `SimulationException`.
+
+The regular pipeline starts from `Memory.withInitialData(config.getMemorySize())` (M5's ten doubles); a memory smaller than 80 bytes is rejected with a `SimulationException`. Every snapshot of the regular pipeline carries a copy of the memory: `SimulationSnapshot.getMemory()` (null if an engine does not provide it). M6 reads it for the memory view; M3 can fill it the same way with `builder.memory(memory.copy())`.
+
 Rules of the regular pipeline: `docs/report/M1-parser-and-pipeline.md`. M3: when the real cycle engine exists, give it to `ModeEngine` (or the `-Dtomasulo.engine` property) and parse with `ProgramParser` instead of a private parser.
 
 ## M5 — Memory hierarchy (`tomasulo.memory`)

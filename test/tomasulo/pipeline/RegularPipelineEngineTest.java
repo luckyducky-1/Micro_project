@@ -35,6 +35,9 @@ public class RegularPipelineEngineTest {
         storeThenLoadGivesTheStoredValue();
         singleAndDoublePrecisionAndIntegerResults();
         anOperandIsReadWhenTheInstructionStarts();
+        startsWithTheSharedInitialMemory();
+        snapshotShowsMemoryChangingAfterAStore();
+        memoryTooSmallForTheInitialDataIsRejected();
         snapshotsStepOneCycleAtATimeAndStayFinished();
         snapshotShowsStallsAndStatus();
         badProgramsAndBadConfigurationAreRejected();
@@ -190,6 +193,51 @@ public class RegularPipelineEngineTest {
         SimulationSnapshot s = runToEnd(c, "S.D F2, 0(R1)\nADD.D F2, F4, F6\nL.D F8, 0(R1)");
         check(s.getFpRegister(2) == 2.0, "F2 ends with the ADD.D result");
         check(s.getFpRegister(8) == 9.0, "memory holds the value F2 had when the store started");
+    }
+
+    static void startsWithTheSharedInitialMemory() {
+        RegularPipelineEngine engine = new RegularPipelineEngine();
+        engine.load(new SimConfig(), "L.D F0, 0(R1)\nL.D F2, 40(R1)", SimMode.REGULAR_PIPELINE);
+        tomasulo.memory.Memory m = engine.snapshot().getMemory();
+        check(m != null, "the snapshot carries the memory, even at cycle 0");
+        double[] expected = {4.0, 2.0, 3.0, 6.0, 5.0, 10.0, 7.0, 8.0, 9.0, 9.0};
+        for (int i = 0; i < expected.length; i++) {
+            check(m.readDouble(i * 8) == expected[i], "address " + (i * 8) + " holds " + expected[i]);
+        }
+        check(m.readDouble(80) == 0.0, "memory after the initial data is zero");
+        while (!engine.isFinished()) {
+            engine.step();
+        }
+        SimulationSnapshot end = engine.snapshot();
+        check(end.getFpRegister(0) == 4.0 && end.getFpRegister(2) == 10.0, "loads read the initial values");
+        check(end.getCache().getMisses() == 2, "the cache starts empty: both loads miss (blocks 0 and 2)");
+    }
+
+    static void snapshotShowsMemoryChangingAfterAStore() {
+        SimConfig c = new SimConfig();
+        c.setFpRegister(2, 7.5);
+        c.setIntRegister(1, 16);
+        RegularPipelineEngine engine = new RegularPipelineEngine();
+        engine.load(c, "S.D F2, 0(R1)", SimMode.REGULAR_PIPELINE);
+        SimulationSnapshot before = engine.snapshot();
+        SimulationSnapshot last = before;
+        while (!engine.isFinished()) {
+            last = engine.step();
+        }
+        check(before.getMemory().readDouble(16) == 3.0, "an earlier snapshot keeps the old value");
+        check(last.getMemory().readDouble(16) == 7.5, "the final snapshot shows the stored value");
+        check(last.getMemory().readDouble(0) == 4.0, "the other values are untouched");
+    }
+
+    static void memoryTooSmallForTheInitialDataIsRejected() {
+        SimConfig c = new SimConfig();
+        c.setMemorySize(64);
+        try {
+            new RegularPipelineEngine().load(c, "ADDI R1, R0, #1", SimMode.REGULAR_PIPELINE);
+            throw new AssertionError("a memory smaller than the initial data must be rejected");
+        } catch (SimulationException e) {
+            check(e.getMessage().contains("80 bytes"), "the message names the minimum: " + e.getMessage());
+        }
     }
 
     static void snapshotsStepOneCycleAtATimeAndStayFinished() {
