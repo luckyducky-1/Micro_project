@@ -7,10 +7,30 @@ import tomasulo.memory.Memory;
 final class MemoryTableModel extends AbstractTableModel {
     private static final String[] HEADERS = {"Byte address", "Bytes (hex)", "As double"};
     private Memory memory;
+    private Memory previousMemory;
 
-    void showMemory(Memory memory) {
+    void showMemory(Memory memory, int cycle) {
+        if (this.memory == memory) {
+            return;
+        }
+        previousMemory = memory != null && this.memory != null && cycle != 0
+                && memory.size() == this.memory.size() ? this.memory : null;
         this.memory = memory;
         fireTableDataChanged();
+    }
+
+    boolean changed(int row) {
+        if (previousMemory == null) {
+            return false;
+        }
+        int address = row * Double.BYTES;
+        int byteCount = Math.min(Double.BYTES, memory.size() - address);
+        for (int offset = 0; offset < byteCount; offset++) {
+            if (memory.getByte(address + offset) != previousMemory.getByte(address + offset)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

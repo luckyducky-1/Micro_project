@@ -6,6 +6,9 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,7 +43,7 @@ final class SimulationPanel extends JPanel {
     private final ReadOnlyModel fpModel = new ReadOnlyModel();
     private final ReadOnlyModel cacheModel = new ReadOnlyModel();
     private final MemoryTableModel memoryModel = new MemoryTableModel();
-    private final JScrollPane memoryView = memoryBox();
+    private final JPanel memoryView = memoryBox();
     private final JTabbedPane memoryTabs = new JTabbedPane();
     private final JLabel cacheSummary = new JLabel(" ");
     private final DefaultListModel<String> queueModel = new DefaultListModel<>();
@@ -56,12 +59,23 @@ final class SimulationPanel extends JPanel {
 
         stationsPanel.setBorder(BorderFactory.createTitledBorder("Reservation stations and buffers"));
 
-        JPanel bottom = new JPanel(new GridLayout(1, 4, 6, 0));
-        bottom.add(registerBox("Integer registers", intModel, true));
-        bottom.add(registerBox("FP registers", fpModel, true));
-        memoryTabs.addTab("Cache", cacheBox());
-        bottom.add(memoryTabs);
-        bottom.add(sideBox());
+        JPanel bottom = new JPanel(new GridBagLayout());
+        JPanel cache = cacheBox();
+        memoryTabs.addTab("Cache", cache);
+        Component[] views = {registerBox("Integer registers", intModel, true),
+            registerBox("FP registers", fpModel, true), memoryTabs, sideBox()};
+        GridBagConstraints layout = new GridBagConstraints();
+        layout.gridy = 0;
+        layout.weighty = 1;
+        layout.fill = GridBagConstraints.BOTH;
+        for (int i = 0; i < views.length; i++) {
+            layout.gridx = i;
+            layout.weightx = i == 2 ? 1.7 : 1;
+            layout.insets = new Insets(0, i == 0 ? 0 : 6, 0, 0);
+            views[i].setPreferredSize(new Dimension(0, views[i].getPreferredSize().height));
+            views[i].setMinimumSize(new Dimension(0, 0));
+            bottom.add(views[i], layout);
+        }
 
         JSplitPane lower = new JSplitPane(JSplitPane.VERTICAL_SPLIT, stationsPanel, bottom);
         lower.setResizeWeight(0.4);
@@ -75,7 +89,7 @@ final class SimulationPanel extends JPanel {
 
     void showSnapshot(SimulationSnapshot s) {
         boolean regular = s != null && s.getMode() == SimMode.REGULAR_PIPELINE;
-        memoryModel.showMemory(regular ? s.getMemory() : null);
+        memoryModel.showMemory(regular ? s.getMemory() : null, regular ? s.getCycle() : 0);
         if (regular && memoryTabs.indexOfComponent(memoryView) < 0) {
             memoryTabs.addTab("Memory", memoryView);
         } else if (!regular) {
@@ -164,11 +178,24 @@ final class SimulationPanel extends JPanel {
         return scroll;
     }
 
-    private JScrollPane memoryBox() {
+    private JPanel memoryBox() {
         JTable table = new JTable(memoryModel);
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        setWidths(table, 85, 155, 110);
-        return new JScrollPane(table);
+        setWidths(table, 80, 155, 75);
+        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable source, Object value,
+                    boolean selected, boolean focus, int row, int column) {
+                super.getTableCellRendererComponent(source, value, selected, focus, row, column);
+                if (!selected) {
+                    setBackground(memoryModel.changed(row) ? BUSY : source.getBackground());
+                }
+                return this;
+            }
+        });
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        panel.add(new JLabel("Shaded rows changed since the last view"), BorderLayout.SOUTH);
+        return panel;
     }
 
     private JPanel cacheBox() {
