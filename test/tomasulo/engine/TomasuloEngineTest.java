@@ -200,9 +200,14 @@ public class TomasuloEngineTest {
             lastIteration = Math.max(lastIteration, r.getIteration());
         }
         equal(4, lastIteration, "four iterations");
-        for (int a = 0; a < 32; a += 8) {
-            equal(1.0, e.memory().readDouble(a), "memory[" + a + "] = 0 * 2 + 1");
+        // memory starts with the initial data (4, 2, 3, 6 at addresses 0-24), so each store writes x * 2 + 1
+        double[] initial = {4.0, 2.0, 3.0, 6.0};
+        for (int i = 0; i < initial.length; i++) {
+            int a = i * 8;
+            equal(initial[i] * 2 + 1, e.memory().readDouble(a), "memory[" + a + "] = " + initial[i] + " * 2 + 1");
         }
+        equal(13.0, s.getFpRegister(2), "F2 after the last iteration = 6 * 2 + 1, the same as the regular pipeline");
+        check(s.getMemory() != null, "the snapshot carries a copy of memory");
     }
 
     static void storesReachMemory() {
