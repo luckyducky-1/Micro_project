@@ -35,8 +35,9 @@ import tomasulo.parser.ProgramParser;
  *       nothing issues until the branch has finished executing, because there is no prediction; the next
  *       instruction, from the target or the fall-through, issues the cycle after the branch ends.</li>
  *   <li><b>Start.</b> The instruction in the issue slot starts executing in the first cycle that is after its issue
- *       cycle and in which: (a) every source register has been written back in an earlier cycle (RAW stall, a
- *       value written in cycle <i>t</i> is usable from <i>t</i> + 1, as on the Tomasulo bus), and (b) for a load or
+ *       cycle and in which: (a) every source value is available (RAW stall). Results are <em>forwarded</em>: a
+ *       dependent instruction does not wait for the register write-back, it may start the cycle after the producer
+ *       finished executing and takes the value straight from it, and (b) for a load or
  *       store, the memory port is free: the previous load or store has finished executing in an earlier cycle.
  *       Because of the single slot, instructions always <em>start</em> in program order.</li>
  *   <li><b>Execute.</b> Arithmetic, integer and branch instructions take their configured latency. A load or store
@@ -48,7 +49,8 @@ import tomasulo.parser.ProgramParser;
  *       written. Stores and branches do not write registers and have no write-back cycle. In-order write-back
  *       means WAR and WAW hazards cannot happen, and no renaming is needed.</li>
  * </ol>
- * Operands are read when the instruction starts executing, and results are computed when it finishes.
+ * Operands are read when the instruction starts executing, from the register file or forwarded from a producer that
+ * has finished but not written back yet. Results are computed when an instruction finishes.
  */
 public class RegularPipelineEngine implements SimulationEngine {
     /** A program that runs this long is assumed to loop forever. */
@@ -91,14 +93,6 @@ public class RegularPipelineEngine implements SimulationEngine {
             return execStart != null && execEnd == null;
         }
 
-        boolean sourcesReady() {
-            for (Dyn p : producers) {
-                if (p.writeBack == null) {
-                    return false;
-                }
-            }
-            return true;
-        }
     }
 
     /** The cycle limit for this engine; tests lower it. */
@@ -334,8 +328,8 @@ public class RegularPipelineEngine implements SimulationEngine {
     /** Null if d may start now; otherwise the reason it cannot. */
     private String stallReason(Dyn d) {
         for (Dyn p : d.producers) {
-            if (p.writeBack == null || p.writeBack >= cycle) {
-                return "it needs " + p.in.getDest() + " from " + p.tag() + ", which has not written back yet";
+            if (p.execEnd == null || p.execEnd >= cycle) {
+                return "it needs " + p.in.getDest() + " from " + p.tag() + ", which has not finished executing yet";
             }
         }
         if (d.entry.isMemory()) {
@@ -350,8 +344,8 @@ public class RegularPipelineEngine implements SimulationEngine {
 
     private void start(Dyn d) {
         d.execStart = cycle;
-        d.vj = valueOf(d.in.getSrc1());
-        d.vk = valueOf(d.in.getSrc2());
+        d.vj = operand(d, d.in.getSrc1());
+        d.vk = operand(d, d.in.getSrc2());
         int latency;
         if (d.entry.isMemory()) {
             long address = d.vj.longValue() + d.in.getImmediate();
@@ -436,6 +430,12 @@ public class RegularPipelineEngine implements SimulationEngine {
 
     // ------------------------------------------------------------------ helpers
 
+    /** The value d reads for a source register: forwarded from the producer's result, or from the register file. */
+    private Number operand(Dyn d, String reg) {
+        Dyn producer = producerOf(d, reg);
+        return producer != null && producer.result != null ? producer.result : valueOf(reg);
+    }
+
     private Number valueOf(String reg) {
         if (reg == null) {
             return null;
@@ -469,10 +469,10 @@ public class RegularPipelineEngine implements SimulationEngine {
             Dyn pj = producerOf(d, d.in.getSrc1());
             Dyn pk = producerOf(d, d.in.getSrc2());
             if (d.in.getSrc1() != null) {
-                if (pj != null && pj.writeBack == null) { qj = pj.tag(); } else { vj = format(valueOf(d.in.getSrc1())); }
+                if (pj != null && pj.execEnd == null) { qj = pj.tag(); } else { vj = format(operand(d, d.in.getSrc1())); }
             }
             if (d.in.getSrc2() != null) {
-                if (pk != null && pk.writeBack == null) { qk = pk.tag(); } else { vk = format(valueOf(d.in.getSrc2())); }
+                if (pk != null && pk.execEnd == null) { qk = pk.tag(); } else { vk = format(operand(d, d.in.getSrc2())); }
             }
         } else {
             vj = format(d.vj);

@@ -2,13 +2,17 @@
 # cache 64 bytes with 16-byte blocks, hit 1, miss penalty 10. Memory starts at zero.
 # Traced by hand from the rules in docs/report/M1-parser-and-pipeline.md.
 #
+# With operand forwarding: a dependent instruction starts the cycle after its producer finished
+# executing (it does not wait for the register write-back). Re-traced by hand after adding forwarding.
+#
 # Things to look for:
-# - Iteration 1: the L.D misses (11 cycles, 4-14). MUL.D, ADD.D and S.D each wait for the one before
-#   (RAW), and the ADDI behind the S.D cannot even issue until the S.D has started (cycle 30).
-# - Iteration 2: the L.D hits block 0 (1 cycle) but only issues in 34, the cycle after the BNE
-#   resolved (33). There is no prediction in this mode.
-# - Iteration 3: the L.D misses block 1 (56-66). Iteration 4 hits it.
-# - The final BNE falls through (R1 = 32) and the program ends in cycle 106.
+# - Iteration 1: the L.D misses (11 cycles, 4-14). MUL.D starts right after it (15), ADD.D right after
+#   the MUL.D (25), and the S.D right after the ADD.D (27). The ADDI behind the S.D cannot issue until
+#   the S.D has started (27).
+# - Iteration 2: the L.D hits block 0 (1 cycle) but only issues in 30, the cycle after the BNE
+#   resolved (29). There is no prediction in this mode.
+# - Iteration 3: the L.D misses block 1 (48-58). Iteration 4 hits it.
+# - The final BNE falls through (R1 = 32) and the program ends in cycle 90 (it was 106 without forwarding).
 # - S.D and BNE have no write-back, as in the Tomasulo tables.
 F4 = 2.5
 F6 = 1.5
@@ -17,26 +21,26 @@ instruction          | issue | exec start | exec end | write-back
 ADDI R1, R0, #0      | 1     | 2          | 2        | 3
 ADDI R2, R0, #32     | 2     | 3          | 3        | 4
 LOOP: L.D F0, 0(R1)  | 3     | 4          | 14       | 15
-MUL.D F2, F0, F4     | 4     | 16         | 25       | 26
-ADD.D F2, F2, F6     | 16    | 27         | 28       | 29
-S.D F2, 0(R1)        | 27    | 30         | 30       | -
-ADDI R1, R1, #8      | 30    | 31         | 31       | 32
-BNE R1, R2, LOOP     | 31    | 33         | 33       | -
-LOOP: L.D F0, 0(R1)  | 34    | 35         | 35       | 36
-MUL.D F2, F0, F4     | 35    | 37         | 46       | 47
-ADD.D F2, F2, F6     | 37    | 48         | 49       | 50
-S.D F2, 0(R1)        | 48    | 51         | 51       | -
-ADDI R1, R1, #8      | 51    | 52         | 52       | 53
-BNE R1, R2, LOOP     | 52    | 54         | 54       | -
-LOOP: L.D F0, 0(R1)  | 55    | 56         | 66       | 67
-MUL.D F2, F0, F4     | 56    | 68         | 77       | 78
-ADD.D F2, F2, F6     | 68    | 79         | 80       | 81
-S.D F2, 0(R1)        | 79    | 82         | 82       | -
-ADDI R1, R1, #8      | 82    | 83         | 83       | 84
-BNE R1, R2, LOOP     | 83    | 85         | 85       | -
-LOOP: L.D F0, 0(R1)  | 86    | 87         | 87       | 88
-MUL.D F2, F0, F4     | 87    | 89         | 98       | 99
-ADD.D F2, F2, F6     | 89    | 100        | 101      | 102
-S.D F2, 0(R1)        | 100   | 103        | 103      | -
-ADDI R1, R1, #8      | 103   | 104        | 104      | 105
-BNE R1, R2, LOOP     | 104   | 106        | 106      | -
+MUL.D F2, F0, F4     | 4     | 15         | 24       | 25
+ADD.D F2, F2, F6     | 15    | 25         | 26       | 27
+S.D F2, 0(R1)        | 25    | 27         | 27       | -
+ADDI R1, R1, #8      | 27    | 28         | 28       | 29
+BNE R1, R2, LOOP     | 28    | 29         | 29       | -
+LOOP: L.D F0, 0(R1)  | 30    | 31         | 31       | 32
+MUL.D F2, F0, F4     | 31    | 32         | 41       | 42
+ADD.D F2, F2, F6     | 32    | 42         | 43       | 44
+S.D F2, 0(R1)        | 42    | 44         | 44       | -
+ADDI R1, R1, #8      | 44    | 45         | 45       | 46
+BNE R1, R2, LOOP     | 45    | 46         | 46       | -
+LOOP: L.D F0, 0(R1)  | 47    | 48         | 58       | 59
+MUL.D F2, F0, F4     | 48    | 59         | 68       | 69
+ADD.D F2, F2, F6     | 59    | 69         | 70       | 71
+S.D F2, 0(R1)        | 69    | 71         | 71       | -
+ADDI R1, R1, #8      | 71    | 72         | 72       | 73
+BNE R1, R2, LOOP     | 72    | 73         | 73       | -
+LOOP: L.D F0, 0(R1)  | 74    | 75         | 75       | 76
+MUL.D F2, F0, F4     | 75    | 76         | 85       | 86
+ADD.D F2, F2, F6     | 76    | 86         | 87       | 88
+S.D F2, 0(R1)        | 86    | 88         | 88       | -
+ADDI R1, R1, #8      | 88    | 89         | 89       | 90
+BNE R1, R2, LOOP     | 89    | 90         | 90       | -
