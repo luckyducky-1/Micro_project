@@ -37,9 +37,14 @@ public class TomasuloEngineTest {
         loadStartsOver();
         pdfExampleRunsToTheEnd();
         storesReachMemory();
+        loadAndStoreLatencyComeBeforeTheCache();
         mispredictedBranchLeavesNoRowBehind();
         badInputIsRejected();
         addressOutsideMemoryIsReported();
+        memoryTooSmallForTheInitialDataIsRejected();
+        atMostTwoMemoryAccessesAtOnce();
+        aFinishedLoadWaitingForTheBusFreesItsMemorySlot();
+        storesCountTowardTheMemoryLimit();
         endlessLoopStops();
         worksBehindTheGui();
         System.out.println("All TomasuloEngine tests passed.");
@@ -200,9 +205,34 @@ public class TomasuloEngineTest {
             lastIteration = Math.max(lastIteration, r.getIteration());
         }
         equal(4, lastIteration, "four iterations");
-        for (int a = 0; a < 32; a += 8) {
-            equal(1.0, e.memory().readDouble(a), "memory[" + a + "] = 0 * 2 + 1");
+        // memory starts with the initial data (4, 2, 3, 6 at addresses 0-24), so each store writes x * 2 + 1
+        double[] initial = {4.0, 2.0, 3.0, 6.0};
+        for (int i = 0; i < initial.length; i++) {
+            int a = i * 8;
+            equal(initial[i] * 2 + 1, e.memory().readDouble(a), "memory[" + a + "] = " + initial[i] + " * 2 + 1");
         }
+        equal(13.0, s.getFpRegister(2), "F2 after the last iteration = 6 * 2 + 1, the same as the regular pipeline");
+        check(s.getMemory() != null, "the snapshot carries a copy of memory");
+    }
+
+    /** Load/store latency is the address calculation; the cache time (hit latency + miss penalty) comes after it. */
+    static void loadAndStoreLatencyComeBeforeTheCache() {
+        SimConfig c = new SimConfig();
+        c.setLoadLatency(3);
+        c.setStoreLatency(2);
+        SimulationSnapshot s = run(c, "L.D F0, 0(R0)\nS.D F0, 8(R0)");
+        List<TimingRow> t = s.getTiming();
+        // L.D: 3 address cycles + 1 hit + 10 miss penalty = 14 cycles, 2-15, on the bus in 16
+        equal(2, t.get(0).getExecStart(), "L.D starts");
+        equal(15, t.get(0).getExecEnd(), "L.D = 3 + (1 + 10) cycles");
+        equal(16, t.get(0).getWriteBack(), "L.D writes back");
+        // S.D gets F0 from the bus in 16, starts in 17: 2 address cycles + 1 hit (same block) = 3 cycles
+        equal(17, t.get(1).getExecStart(), "S.D starts after the bus");
+        equal(19, t.get(1).getExecEnd(), "S.D = 2 + 1 cycles");
+        equal(4.0, s.getMemory().readDouble(8), "S.D wrote the loaded value");
+
+        SimulationSnapshot d = run(new SimConfig(), "L.D F0, 0(R0)");
+        equal(12, d.getTiming().get(0).getExecEnd(), "default latency 0: the load takes only the cache time (2-12)");
     }
 
     static void storesReachMemory() {
@@ -262,6 +292,68 @@ public class TomasuloEngineTest {
         } catch (SimulationException expected) {
             check(expected.getMessage().startsWith("Cycle 2"), expected.getMessage());
         }
+    }
+
+    static void memoryTooSmallForTheInitialDataIsRejected() {
+        SimConfig ok = new SimConfig();
+        TomasuloEngine e = loaded(ok, "ADDI R1, R0, #7");
+        SimConfig small = new SimConfig();
+        small.setMemorySize(64);
+        try {
+            e.load(small, "ADDI R1, R0, #1", SimMode.TOMASULO);
+            throw new AssertionError("64 bytes cannot hold the 80 bytes of initial data");
+        } catch (SimulationException expected) {
+            equal("Memory size 64 is too small: the initial data needs at least 80 bytes.", expected.getMessage(),
+                    "same message as the regular pipeline");
+        }
+        equal(7L, runToEnd(e).getIntRegister(1), "a failed load leaves the previous program loaded");
+        SimConfig exact = new SimConfig();
+        exact.setMemorySize(80);
+        equal(80, loaded(exact, "ADDI R1, R0, #1").snapshot().getMemory().size(), "80 bytes is enough");
+    }
+
+    /** Three ready loads: the third waits until one of the first two has finished executing. */
+    static void atMostTwoMemoryAccessesAtOnce() {
+        TomasuloEngine e = loaded(new SimConfig(), "L.D F0, 0(R0)\nL.D F2, 16(R0)\nL.D F4, 32(R0)");
+        boolean waitShown = false;
+        SimulationSnapshot s = e.snapshot();
+        while (!e.isFinished()) {
+            s = e.step();
+            if (s.getCycle() == 4) {
+                waitShown = String.join(" ", s.getEvents()).contains("L.D F4, 32(R0) waits: 2 loads/stores");
+            }
+        }
+        check(waitShown, "the GUI's event log says why the third load waits");
+        List<TimingRow> t = s.getTiming();
+        equal(2, t.get(0).getExecStart(), "first load");
+        equal(12, t.get(0).getExecEnd(), "first load misses: 2-12");
+        equal(3, t.get(1).getExecStart(), "second load runs alongside it");
+        equal(13, t.get(2).getExecStart(), "third load ready in 4, starts once the first has finished");
+        equal(23, t.get(2).getExecEnd(), "third load misses: 13-23");
+        equal(5.0, s.getFpRegister(4), "and still loads the right value");
+        equal(24, s.getCycle(), "ends in cycle 24");
+    }
+
+    /** m5_lru_eviction with a 2-line cache: a load that finished and waits for the bus no longer holds a slot. */
+    static void aFinishedLoadWaitingForTheBusFreesItsMemorySlot() {
+        SimConfig c = new SimConfig();
+        c.setCacheSize(32);
+        List<TimingRow> t = run(c, "L.D F0, 0(R0)\nL.D F2, 16(R0)\nL.D F4, 0(R0)\nL.D F6, 32(R0)\nL.D F8, 16(R0)")
+                .getTiming();
+        equal(13, t.get(2).getExecStart(), "L.D F4 waits for a slot, then hits");
+        equal(15, t.get(2).getWriteBack(), "and loses the bus to the older load in 14");
+        equal(14, t.get(3).getExecStart(), "L.D F6 starts in 14 although L.D F4 still waits for the bus");
+        equal(15, t.get(4).getExecStart(), "L.D F8 is the second access running");
+        equal(25, t.get(4).getExecEnd(), "block 16 was evicted (LRU), so it misses again");
+    }
+
+    static void storesCountTowardTheMemoryLimit() {
+        SimConfig c = new SimConfig();
+        c.setFpRegister(2, 1.5);
+        List<TimingRow> t = run(c, "S.D F2, 0(R0)\nS.D F2, 16(R0)\nL.D F4, 32(R0)").getTiming();
+        equal(2, t.get(0).getExecStart(), "first store");
+        equal(3, t.get(1).getExecStart(), "second store");
+        equal(13, t.get(2).getExecStart(), "the load waits until the first store has finished (2-12)");
     }
 
     static void endlessLoopStops() {

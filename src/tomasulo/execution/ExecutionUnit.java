@@ -1,6 +1,7 @@
 package tomasulo.execution;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -83,7 +84,11 @@ public class ExecutionUnit {
         }
     }
 
+    /** At most this many loads and stores execute at the same time. Ready ones start oldest first. */
+    public static final int MAX_MEMORY_ACCESSES = 2;
+
     private final SimConfig config;
+    private final List<Long> waitingForMemory = new ArrayList<>(); // issue orders held back this cycle
     private final Map<String, Running> running = new HashMap<>(); // by station tag
     private final Map<Long, Timing> timings = new HashMap<>();    // by issue order
     private final Set<String> gotOperandThisCycle = new HashSet<>();
@@ -178,13 +183,16 @@ public class ExecutionUnit {
                 starting.add(s);
             }
         }
+        limitMemoryAccesses(starting, all);
 
         for (ReservationStation s : starting) {
             Running r = new Running();
             r.issueOrder = s.getIssueOrder();
             if (s instanceof LoadStoreBuffer) {
-                // memory instructions take as long as the cache says
-                r.cyclesLeft = ((LoadStoreBuffer) s).startMemoryAccess(cache, memory, cycle);
+                // address calculation (the load/store latency, 0 by default), then the cache access
+                int addressCycles = isStore(s.getOp()) ? config.getStoreLatency() : config.getLoadLatency();
+                r.cyclesLeft = addressCycles
+                        + ((LoadStoreBuffer) s).startMemoryAccess(cache, memory, cycle + addressCycles);
             } else {
                 r.cyclesLeft = latency(s.getOp());
             }
@@ -232,6 +240,39 @@ public class ExecutionUnit {
             }
         }
         return resolution;
+    }
+
+    /**
+     * Keeps at most MAX_MEMORY_ACCESSES loads and stores executing. A load or store counts from its first
+     * execution cycle to its last (address calculation and cache access); a finished load waiting for the bus
+     * and a store still waiting for its value do not count. Ready ones start oldest first; the rest wait.
+     */
+    private void limitMemoryAccesses(List<ReservationStation> starting, List<ReservationStation> all) {
+        waitingForMemory.clear();
+        int executing = 0;
+        for (ReservationStation s : all) {
+            Running r = running.get(s.getTag());
+            if (s instanceof LoadStoreBuffer && r != null && !r.done) {
+                executing++;
+            }
+        }
+        List<ReservationStation> memoryReady = new ArrayList<>();
+        for (ReservationStation s : starting) {
+            if (s instanceof LoadStoreBuffer) {
+                memoryReady.add(s);
+            }
+        }
+        memoryReady.sort(Comparator.comparingLong(ReservationStation::getIssueOrder));
+        int free = Math.max(0, MAX_MEMORY_ACCESSES - executing);
+        for (int i = free; i < memoryReady.size(); i++) {
+            starting.remove(memoryReady.get(i));
+            waitingForMemory.add(memoryReady.get(i).getIssueOrder());
+        }
+    }
+
+    /** Issue orders of the loads and stores that were ready but had to wait for a free memory slot this cycle. */
+    public List<Long> waitingForMemory() {
+        return new ArrayList<>(waitingForMemory);
     }
 
     private boolean operandsReady(ReservationStation s, StationGroups stations) {

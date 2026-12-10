@@ -1,5 +1,5 @@
 # Values typed on the Setup tab are used by the simulation: R1 = 16, F0 = 1.5, F2 = 2.25.
-# Final values: R2 = 24, R3 = 12, F4 = 3.75, F6 = 3.375, F8 = 0.0 (address 16 holds zero), R1 unchanged.
+# Final values: R2 = 24, R3 = 12, F4 = 3.75, F6 = 3.375, F8 = 3.0 (address 16 holds 3.0 from the initial data), R1 unchanged.
 # The ADD.D takes 2 cycles, the MUL.D 10, and the load misses the empty cache (hit latency + miss penalty).
 # Each result goes on the bus the cycle after it is computed, and none of them finish together.
 

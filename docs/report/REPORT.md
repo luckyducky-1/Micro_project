@@ -1,15 +1,6 @@
 # CSEN 702 — Tomasulo Simulator: Team Report
 
-> **Editor notes (delete this block before submission)**
->
-> Each member writes their section as `docs/report/Mx-<topic>.md`. Send it to M5 by **Dec 7**. M5 merges everything into this file by **Dec 9**.
->
-> Before submitting, check that:
-> - [ ] All six module sections are merged under section 3, in one style.
-> - [ ] The four explanations the PDF asks for are present: cache addressing (M5), CDB conflicts when two instructions finish in the same cycle (M3), branch misprediction and flush approach (M2), address clashes (M4).
-> - [ ] Terms are spelled the same everywhere: "reservation station", "load buffer", "store buffer", "CDB", "regular pipeline".
-> - [ ] Every test program in `tests/` is listed in section 4 with its expected result.
-> - [ ] The zip `TeamXX` contains this report, the source code, and a text file with names, IDs and tutorial numbers.
+
 
 ## 1. Introduction
 
@@ -219,7 +210,7 @@ An instruction starts executing in the first cycle in which all of these hold:
 
 - both operands are values (`Qj` and `Qk` are empty), and neither arrived on the bus in this same cycle;
 - it is not behind an unresolved branch (M2's `BranchUnit.canExecute`);
-- for a load or store: its address is known, a store also has its value, and M4's address-clash check lets it go.
+- for a load or store: its address is known, a store also has its value, M4's address-clash check lets it go, and fewer than two loads or stores are executing (see below).
 
 All stations are checked before anything finishes in that cycle, so the order in which the stations are scanned never changes the result.
 
@@ -232,7 +223,11 @@ The cycle in which an instruction starts is its first execution cycle, so with l
 | `DIV.D`, `DIV.S` | FP divide latency |
 | `ADDI`, `SUBI` | integer latency |
 | `BNE`, `BEQ` | branch latency |
-| loads and stores | the cycles the cache returns: hit latency, plus the miss penalty for each missing block |
+| loads and stores | load or store latency (the address calculation), plus the cycles the cache returns: hit latency, plus the miss penalty for each missing block |
+
+**Loads and stores.** The project description asks for a latency for every instruction type, and also for a cache hit latency and miss penalty. We use both: the load or store latency is the address calculation in the buffer, and the cache access follows it. So a load takes *load latency + hit latency (+ miss penalty per missing block)*. The default load and store latency is 0, and 0 is allowed, so with the defaults a memory access costs exactly what the cache says. For example, with load latency 3, an `L.D` that misses takes 3 + 1 + 10 = 14 cycles.
+
+**At most two memory accesses at once.** At most two loads or stores execute at the same time. A load or store holds one of the two slots from its first execution cycle to its last (address calculation and cache access). A load that has finished and is waiting for the bus does not hold a slot, and neither does a store still waiting for its value. When more are ready than there are free slots, the oldest start first and the others wait; the GUI's event log shows "waits: 2 loads/stores are already executing". Example: three loads that all miss, issued in cycles 1–3, run in cycles 2–12, 3–13 and 13–23. The regular pipeline has a single memory port, so it never runs two at once.
 
 When the count reaches zero, the result is computed. The `.D` instructions use double precision. The `.S` instructions do the arithmetic in single precision and store the result in the FP register. `ADDI` and `SUBI` use 64-bit integers.
 
@@ -265,8 +260,8 @@ There are 32 integer registers (`R0`–`R31`) and 32 floating-point registers (`
 
 `TomasuloEngine` implements the `SimulationEngine` interface the GUI uses:
 
-- `load` checks the configuration, parses the program with M1's parser, and builds every part fresh: queue, stations, register status, register files, branch unit, cache and memory. A bad program or configuration gives an error message, with line numbers for the program.
-- `step` runs one cycle as described in subsection 1 above and returns a snapshot.
+- `load` checks the configuration, parses the program with M1's parser, and builds every part fresh: queue, stations, register status, register files, branch unit, cache and memory. Memory starts with M5's initial data (ten doubles at addresses 0–79), the same as in the regular pipeline, so both modes compute the same values. A memory size under 80 bytes is rejected with the same message as in the regular pipeline, and the previous program stays loaded. Each snapshot carries a copy of memory for the GUI. A bad program or configuration gives an error message, with line numbers for the program.
+- `step` runs one cycle as described in section 1 and returns a snapshot.
 - The run is finished when nothing is left to fetch, no station or buffer is busy, and no branch is unresolved. A program that is still running after 100,000 cycles is stopped with an error, in case its loop never ends.
 
 **Timing table.** There is one row for every issued instruction, so an instruction inside a loop gets one row per iteration, numbered by iteration. Each row has the issue, execution start, execution end and write-back cycles; a cell stays empty until that event happens. Stores and branches never get a write-back cycle. Instructions flushed after a wrong branch guess never executed, so their rows are removed.
@@ -279,6 +274,7 @@ There are 32 integer registers (`R0`–`R31`) and 32 floating-point registers (`
 - both register files with their status tags;
 - what is on the bus and which results lost the bus;
 - a copy of the cache;
+- a copy of memory;
 - short sentences describing what happened in this cycle.
 
 A snapshot shares no objects with the engine, so the GUI can keep every snapshot and step backwards through them.
@@ -307,20 +303,18 @@ A snapshot shares no objects with the engine, so the GUI can keep every snapshot
 
 - final register and memory values;
 - what the snapshots contain, and that they are independent;
-- the PDF example loop;
+- the PDF example loop, including the values the stores leave in memory;
+- load and store latency added before the cache time;
+- at most two loads or stores executing at once, oldest first, with stores counted and a load waiting for the bus not counted;
+- a memory size too small for the initial data;
 - wrong-path instructions leaving the table;
 - bad input;
 - an address outside memory;
 - endless loops;
 - driving the engine through the GUI's controller, including stepping back.
 
-**Test programs.** The cycle numbers were traced by hand, written into `tests/NAME.expected`, and checked automatically with `TestRunner`. It also checks M1's hand-traced Tomasulo table for `m1_mode_comparison`, which matches. Default settings are used unless the `.expected` file says otherwise.
+**Test programs.** The cycle numbers were traced by hand, written into `tests/NAME.expected`, and checked automatically with `TestRunner`. It also checks M1's hand-traced Tomasulo table for `m1_mode_comparison`. The M3 programs and their expected results are listed in section 4.
 
-| Program | What it checks | Expected result |
-|---|---|---|
-| `tests/m3_same_cycle_finish.txt` | Two instructions finish in the same cycle, twice (cycles 3 and 6) | The older one writes back first each time: write-backs in 4, 5, 7, 8. Final `F2 = 8`, `R2 = 24`, `F10 = 2`, `R3 = 20` |
-| `tests/m3_long_div_chain.txt` | Instructions that depend on a 40-cycle `DIV.D` wait for it | `DIV.D` 2–41, written in 42; `ADD.D` starts in 43; `MUL.D` starts in 46 and writes back in 56; the independent `SUB.D` finishes by cycle 7. Final `F2 = 3`, `F8 = 4`, `F12 = 12`, `F14 = -2` |
-| `tests/m3_integer_chain.txt` | `ADDI`/`SUBI` results feed later instructions and a branch | The loop runs twice. Both branch guesses are wrong (not taken, then taken), but each branch resolves before anything issues after it. Final `R1 = 0`, `R2 = 10`, `R3 = 9`; ends in cycle 11 |
 
 ### 3.4 Reservation stations, load/store buffers and address clashes (M4)
 
@@ -575,7 +569,7 @@ A `SimulationSnapshot` is the full state at the end of one cycle:
 - 32 integer and 32 FP register values, with the 32 + 32 register-status tags
 - the bus broadcast (tag, value, instruction) and the tags that waited for the bus
 - a copy of the cache from `Cache.copy()`
-- a copy of regular-pipeline memory, exposed through `getMemory()`
+- a copy of memory, exposed through `getMemory()` (both modes)
 - event sentences for this cycle
 
 The GUI formats snapshot data for display. The simulation engine computes instruction results. A snapshot must not share mutable objects with the engine, because the controller keeps all of them.
@@ -587,7 +581,7 @@ The expected cycle numbers in section 5 follow M3's engine (see M3's section for
 - An instruction issues in cycle c and starts executing in cycle c+1 at the earliest.
 - It writes its result in the cycle after its last execution cycle at the earliest. A dependent instruction starts executing the cycle after the broadcast.
 - When two results are ready together, the oldest goes on the bus and the other waits a cycle.
-- A load or store takes the cycles `Cache.access` returns: the hit latency, plus the miss penalty for each missing block. The load and store latency settings do not change this.
+- A load or store takes its load/store latency (the address calculation, 0 by default) plus the cycles `Cache.access` returns: the hit latency, plus the miss penalty for each missing block. At most two loads or stores execute at once in Tomasulo mode; ready ones start oldest first.
 - Stores and branches never write back, so their write column stays empty.
 - Branches are predicted. Instructions issued on a wrong guess are flushed and leave the timing table.
 
@@ -601,18 +595,18 @@ M6 has three test programs. The expected results below were worked out by hand b
 | `tests/m6_custom_configuration.txt` | Every input changes what the simulator shows. | See the two columns below. |
 | `tests/m6_register_preload.txt` | Values from the Setup tab appear in the register tables and are used. | With R1 = 16, F0 = 1.5, F2 = 2.25: R2 = 24, R3 = 12, F4 = 3.75, F6 = 3.375, F8 = 0.0 (address 16 holds zero), R1 unchanged. The register tables show the preloaded values at cycle 0. |
 
-`m6_custom_configuration.txt` is run twice. Configuration A is the defaults. Configuration B sets FP add latency 4, FP multiply latency 6, load and store latency 1 (which does not change the timing, see section 4), cache size 32, block size 8, hit latency 2, miss penalty 4 and one FP add station.
+`m6_custom_configuration.txt` is run twice. Configuration A is the defaults. Configuration B sets FP add latency 4, FP multiply latency 6, load and store latency 1 (one address-calculation cycle before each cache access), cache size 32, block size 8, hit latency 2, miss penalty 4 and one FP add station.
 
 | Instruction | A: issue / start / end / write | B: issue / start / end / write |
 |---|---|---|
-| `L.D F0, 0(R1)` | 1 / 2 / 12 / 13 | 1 / 2 / 7 / 8 |
-| `L.D F2, 8(R1)` | 2 / 3 / 3 / 4 | 2 / 3 / 8 / 9 |
-| `ADD.D F4, F0, F2` | 3 / 14 / 15 / 16 | 3 / 10 / 13 / 14 |
-| `ADD.D F6, F4, F2` | 4 / 17 / 18 / 19 | 14 / 15 / 18 / 19 |
-| `MUL.D F8, F6, F0` | 5 / 20 / 29 / 30 | 15 / 20 / 25 / 26 |
-| `S.D F8, 16(R1)` | 6 / 31 / 41 / - | 16 / 27 / 32 / - |
+| `L.D F0, 0(R1)` | 1 / 2 / 12 / 13 | 1 / 2 / 8 / 9 |
+| `L.D F2, 8(R1)` | 2 / 3 / 3 / 4 | 2 / 3 / 9 / 10 |
+| `ADD.D F4, F0, F2` | 3 / 14 / 15 / 16 | 3 / 11 / 14 / 15 |
+| `ADD.D F6, F4, F2` | 4 / 17 / 18 / 19 | 15 / 16 / 19 / 20 |
+| `MUL.D F8, F6, F0` | 5 / 20 / 29 / 30 | 16 / 21 / 26 / 27 |
+| `S.D F8, 16(R1)` | 6 / 31 / 41 / - | 17 / 28 / 34 / - |
 
-In A the second load hits because it falls in the block the first load fetched. In B the 8-byte blocks make all three accesses miss (3 misses, 0 hits). With one FP add station in B, the second add cannot issue until the first one frees the station in cycle 14, and the instructions behind it issue late with it.
+In A the second load hits because it falls in the block the first load fetched. In B the 8-byte blocks make all three accesses miss (3 misses, 0 hits), so each load or store takes 1 + 2 + 4 = 7 cycles. With one FP add station in B, the second add cannot issue until the first one frees the station in cycle 15, and the instructions behind it issue late with it.
 
 For the Memory view check, start Regular Pipeline mode with `S.D F2, 16(R0)` and preload `F2 = 7.5`. At cycle 0 the tab shows ten preset doubles at byte addresses 0 through 72. Address 16 starts at `3.0`. At cycle 12 the store changes it to `7.5`, and the row is shaded. Previous cycle restores `3.0`.
 

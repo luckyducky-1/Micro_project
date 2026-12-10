@@ -41,8 +41,8 @@ import tomasulo.parser.ProgramParser;
  *       store, the memory port is free: the previous load or store has finished executing in an earlier cycle.
  *       Because of the single slot, instructions always <em>start</em> in program order.</li>
  *   <li><b>Execute.</b> Arithmetic, integer and branch instructions take their configured latency. A load or store
- *       takes what the cache returns (hit latency, plus the miss penalty per missing block), exactly as in the
- *       Tomasulo mode. The cycle in which an instruction starts is its first execution cycle. Functional units are
+ *       takes its load/store latency (address calculation, 0 by default) plus what the cache returns (hit latency,
+ *       plus the miss penalty per missing block), exactly as in the Tomasulo mode. The cycle in which an instruction starts is its first execution cycle. Functional units are
  *       pipelined, so independent instructions may overlap in execution.</li>
  *   <li><b>Write-back.</b> One register write per cycle, in program order: an instruction writes its register in the
  *       first cycle after it finished executing in which every older register-writing instruction has already
@@ -356,8 +356,9 @@ public class RegularPipelineEngine implements SimulationEngine {
                         + "all its bytes).");
             }
             d.address = address;
-            AccessResult r = cache.access((int) address, size, d.entry.isStore(), cycle);
-            latency = r.getCycles();
+            int addressCycles = d.entry.latency(config); // load/store latency: address calculation, 0 by default
+            AccessResult r = cache.access((int) address, size, d.entry.isStore(), cycle + addressCycles);
+            latency = addressCycles + r.getCycles();
         } else {
             latency = d.entry.latency(config);
         }

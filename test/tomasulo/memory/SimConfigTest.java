@@ -10,6 +10,7 @@ public class SimConfigTest {
         rejectsBlockLargerThanCache();
         rejectsCacheNotMultipleOfBlock();
         rejectsNonPositiveLatency();
+        loadAndStoreLatencyMayBeZeroButNotNegative();
         rejectsEmptyStationGroup();
         rejectsNonZeroR0();
         registersRoundTrip();
@@ -46,6 +47,16 @@ public class SimConfigTest {
         SimConfig config = new SimConfig();
         config.setFpDivLatency(0);
         check(config.validate().size() == 1, "zero divide latency should give exactly one error");
+    }
+
+    static void loadAndStoreLatencyMayBeZeroButNotNegative() {
+        SimConfig config = new SimConfig();
+        check(config.getLoadLatency() == 0 && config.getStoreLatency() == 0,
+                "load/store latency (address calculation) defaults to 0");
+        check(config.validate().isEmpty(), "0 load/store latency is valid");
+        config.setLoadLatency(-1);
+        config.setStoreLatency(-2);
+        check(config.validate().size() == 2, "negative load and store latency give one error each");
     }
 
     static void rejectsEmptyStationGroup() {

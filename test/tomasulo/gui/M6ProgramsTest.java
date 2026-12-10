@@ -96,13 +96,13 @@ public class M6ProgramsTest {
         b.setFpAddStations(1);
         SimulationSnapshot endB = run(program, b);
         List<TimingRow> rb = endB.getTiming();
-        row(rb, 0, "L.D F0, 0(R1)", 1, 2, 7, 8);
-        row(rb, 1, "L.D F2, 8(R1)", 2, 3, 8, 9);
-        row(rb, 2, "ADD.D F4, F0, F2", 3, 10, 13, 14);
-        row(rb, 3, "ADD.D F6, F4, F2", 14, 15, 18, 19);
-        row(rb, 4, "MUL.D F8, F6, F0", 15, 20, 25, 26);
-        row(rb, 5, "S.D F8, 16(R1)", 16, 27, 32, null);
-        equal(32, endB.getCycle(), "total cycles with the second configuration");
+        row(rb, 0, "L.D F0, 0(R1)", 1, 2, 8, 9);
+        row(rb, 1, "L.D F2, 8(R1)", 2, 3, 9, 10);
+        row(rb, 2, "ADD.D F4, F0, F2", 3, 11, 14, 15);
+        row(rb, 3, "ADD.D F6, F4, F2", 15, 16, 19, 20);
+        row(rb, 4, "MUL.D F8, F6, F0", 16, 21, 26, 27);
+        row(rb, 5, "S.D F8, 16(R1)", 17, 28, 34, null);
+        equal(34, endB.getCycle(), "total cycles with the second configuration");
         equal(3, endB.getCache().getMisses(), "8-byte blocks: each access misses");
         equal(0, endB.getCache().getHits(), "no hits with 8-byte blocks");
     }
@@ -127,7 +127,7 @@ public class M6ProgramsTest {
         equal(12L, end.getIntRegister(3), "R3 = R1 - 4");
         equal(3.75, end.getFpRegister(4), "F4 = F0 + F2");
         equal(3.375, end.getFpRegister(6), "F6 = F0 * F2");
-        equal(0.0, end.getFpRegister(8), "F8 loads address 16, which holds zero");
+        equal(3.0, end.getFpRegister(8), "F8 loads address 16, which holds 3.0 from the initial data");
     }
 
     private static SimulationSnapshot run(String program, SimConfig config) {
