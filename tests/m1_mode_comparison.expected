@@ -1,5 +1,5 @@
-# Tomasulo mode, default settings (hand traced). The program ends in cycle 24, five cycles
-# sooner than the regular pipeline (29): the three ADD.D instructions run while the L.D and
+# Tomasulo mode, default settings (hand traced). The program ends in cycle 24, two cycles
+# sooner than the regular pipeline (26): the three ADD.D instructions run while the L.D and
 # MUL.D are still busy, and the last one only waits for the bus (cycles 6 and 7).
 instruction         | issue | exec start | exec end | write-back
 L.D F0, 0(R1)       | 1     | 2          | 12       | 13

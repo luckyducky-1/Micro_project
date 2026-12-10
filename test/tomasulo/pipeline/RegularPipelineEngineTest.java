@@ -30,6 +30,8 @@ public class RegularPipelineEngineTest {
         modeComparisonRegularIsSlowerThanTomasulo();
         rawHazardStallsUntilTheProducerHasWrittenBack();
         writeBackIsInProgramOrder();
+        forwardedValueIsUsedBeforeTheRegisterIsWritten();
+        loadResultIsForwardedToo();
         nothingIssuesBehindABranchUntilItEnds();
         memoryOperationsUseOneMemoryPortInOrder();
         storeThenLoadGivesTheStoredValue();
@@ -109,9 +111,10 @@ public class RegularPipelineEngineTest {
         equal(3, rows.get(0).execEnd, "first end (2 cycles)");
         equal(4, rows.get(0).writeBack, "first write-back");
         equal(2, rows.get(1).issue, "the dependent one issues right behind");
-        equal(5, rows.get(1).execStart, "but starts only the cycle after F2 was written (RAW)");
-        equal(6, rows.get(1).execEnd, "dependent end");
-        equal(7, rows.get(1).writeBack, "dependent write-back");
+        equal(4, rows.get(1).execStart, "but starts the cycle after F2 was computed, not after it was written (forwarding)");
+        equal(5, rows.get(1).execEnd, "dependent end");
+        equal(6, rows.get(1).writeBack, "dependent write-back");
+        check(rows.get(1).execStart <= rows.get(0).writeBack, "it starts no later than the producer's write-back");
     }
 
     static void writeBackIsInProgramOrder() {
@@ -122,6 +125,37 @@ public class RegularPipelineEngineTest {
         equal(3, rows.get(1).execStart, "the ADD.D starts right behind it (units are pipelined)");
         equal(4, rows.get(1).execEnd, "and finishes in cycle 4");
         equal(43, rows.get(1).writeBack, "but writes back only after the older DIV.D");
+    }
+
+    static void forwardedValueIsUsedBeforeTheRegisterIsWritten() {
+        // The DIV.D (40 cycles) is older, so ADD.D #2 cannot write F8 until cycle 43. ADD.D #3 still starts in
+        // cycle 5, right after ADD.D #2 finished, with F8 forwarded.
+        SimConfig c = new SimConfig();
+        c.setFpRegister(6, 2.0);
+        c.setFpRegister(10, 1.5);
+        c.setFpRegister(12, 0.25);
+        String program = "DIV.D F2, F4, F6\nADD.D F8, F10, F12\nADD.D F14, F8, F12";
+        List<TestRunner.Row> rows = runRegular(c, program);
+        equal(4, rows.get(1).execEnd, "ADD.D #2 ends in 4");
+        equal(43, rows.get(1).writeBack, "but writes back only after the older DIV.D (43)");
+        equal(5, rows.get(2).execStart, "ADD.D #3 starts right after it, before F8 is written");
+        equal(44, rows.get(2).writeBack, "and writes back in order");
+        SimulationSnapshot s = runToEnd(c, program);
+        check(s.getFpRegister(8) == 1.75, "F8 = 1.5 + 0.25");
+        check(s.getFpRegister(14) == 2.0, "F14 used the forwarded F8: 1.75 + 0.25, got " + s.getFpRegister(14));
+    }
+
+    static void loadResultIsForwardedToo() {
+        // L.D 0(R1) misses (2..12); the dependent MUL.D starts in 13 with the loaded 4.0 (address 0 holds 4.0).
+        SimConfig c = new SimConfig();
+        c.setFpRegister(4, 2.5);
+        String program = "L.D F0, 0(R1)\nMUL.D F2, F0, F4\nS.D F2, 16(R1)";
+        List<TestRunner.Row> rows = runRegular(c, program);
+        equal(12, rows.get(0).execEnd, "load end");
+        equal(13, rows.get(1).execStart, "MUL.D starts the cycle after the load finished");
+        equal(23, rows.get(2).execStart, "S.D starts the cycle after the MUL.D finished");
+        SimulationSnapshot s = runToEnd(c, program);
+        check(s.getMemory().readDouble(16) == 10.0, "the store wrote 4.0 * 2.5 = 10.0, got " + s.getMemory().readDouble(16));
     }
 
     static void nothingIssuesBehindABranchUntilItEnds() {
