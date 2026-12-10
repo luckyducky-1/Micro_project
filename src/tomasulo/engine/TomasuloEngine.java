@@ -85,6 +85,13 @@ public class TomasuloEngine implements SimulationEngine {
             throw new SimulationException("Invalid configuration: " + String.join(" ", errors));
         }
         ParsedProgram parsed = ProgramParser.parse(programText); // throws with line numbers if the program is bad
+        Memory initialMemory; // built before anything is replaced, so a failed load leaves the engine as it was
+        try {
+            initialMemory = Memory.withInitialData(config.getMemorySize()); // same starting data as the regular pipeline
+        } catch (IllegalArgumentException e) {
+            throw new SimulationException("Memory size " + config.getMemorySize() + " is too small: the initial data "
+                    + "needs at least 80 bytes.");
+        }
 
         this.config = config;
         this.program = parsed;
@@ -97,7 +104,7 @@ public class TomasuloEngine implements SimulationEngine {
         issueStage = new IssueStage();
         exec = new ExecutionUnit(config);
         cache = new Cache(config);
-        memory = Memory.withInitialData(config.getMemorySize()); // same starting data as the regular pipeline
+        memory = initialMemory;
 
         cycle = 0;
         finished = false;
@@ -171,6 +178,11 @@ public class TomasuloEngine implements SimulationEngine {
             if (t != null && t.execStart != null && t.execStart == cycle) {
                 events.add(r.text + " started executing.");
             }
+        }
+
+        for (Long order : exec.waitingForMemory()) {
+            events.add(textOf(order) + " waits: " + ExecutionUnit.MAX_MEMORY_ACCESSES
+                    + " loads/stores are already executing.");
         }
 
         if (res == null) {

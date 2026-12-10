@@ -23,7 +23,7 @@ An instruction starts executing in the first cycle in which all of these hold:
 
 - both operands are values (`Qj` and `Qk` are empty), and neither arrived on the bus in this same cycle;
 - it is not behind an unresolved branch (M2's `BranchUnit.canExecute`);
-- for a load or store: its address is known, a store also has its value, and M4's address-clash check lets it go.
+- for a load or store: its address is known, a store also has its value, M4's address-clash check lets it go, and fewer than two loads or stores are executing (see below).
 
 All stations are checked before anything finishes in that cycle, so the order in which the stations are scanned never changes the result.
 
@@ -39,6 +39,8 @@ The cycle in which an instruction starts is its first execution cycle, so with l
 | loads and stores | load or store latency (the address calculation), plus the cycles the cache returns: hit latency, plus the miss penalty for each missing block |
 
 **Loads and stores.** The project description asks for a latency for every instruction type, and also for a cache hit latency and miss penalty. We use both: the load or store latency is the address calculation in the buffer, and the cache access follows it. So a load takes *load latency + hit latency (+ miss penalty per missing block)*. The default load and store latency is 0, and 0 is allowed, so with the defaults a memory access costs exactly what the cache says. For example, with load latency 3, an `L.D` that misses takes 3 + 1 + 10 = 14 cycles.
+
+**At most two memory accesses at once.** At most two loads or stores execute at the same time. A load or store holds one of the two slots from its first execution cycle to its last (address calculation and cache access). A load that has finished and is waiting for the bus does not hold a slot, and neither does a store still waiting for its value. When more are ready than there are free slots, the oldest start first and the others wait; the GUI's event log shows "waits: 2 loads/stores are already executing". Example: three loads that all miss, issued in cycles 1–3, run in cycles 2–12, 3–13 and 13–23. The regular pipeline has a single memory port, so it never runs two at once.
 
 When the count reaches zero, the result is computed. The `.D` instructions use double precision. The `.S` instructions do the arithmetic in single precision and store the result in the FP register. `ADDI` and `SUBI` use 64-bit integers.
 
@@ -71,7 +73,7 @@ There are 32 integer registers (`R0`–`R31`) and 32 floating-point registers (`
 
 `TomasuloEngine` implements the `SimulationEngine` interface the GUI uses:
 
-- `load` checks the configuration, parses the program with M1's parser, and builds every part fresh: queue, stations, register status, register files, branch unit, cache and memory. Memory starts with M5's initial data (ten doubles at addresses 0–79), the same as in the regular pipeline, so both modes compute the same values. Each snapshot carries a copy of memory for the GUI. A bad program or configuration gives an error message, with line numbers for the program.
+- `load` checks the configuration, parses the program with M1's parser, and builds every part fresh: queue, stations, register status, register files, branch unit, cache and memory. Memory starts with M5's initial data (ten doubles at addresses 0–79), the same as in the regular pipeline, so both modes compute the same values. A memory size under 80 bytes is rejected with the same message as in the regular pipeline, and the previous program stays loaded. Each snapshot carries a copy of memory for the GUI. A bad program or configuration gives an error message, with line numbers for the program.
 - `step` runs one cycle as described in section 1 and returns a snapshot.
 - The run is finished when nothing is left to fetch, no station or buffer is busy, and no branch is unresolved. A program that is still running after 100,000 cycles is stopped with an error, in case its loop never ends.
 
@@ -116,6 +118,8 @@ A snapshot shares no objects with the engine, so the GUI can keep every snapshot
 - what the snapshots contain, and that they are independent;
 - the PDF example loop, including the values the stores leave in memory;
 - load and store latency added before the cache time;
+- at most two loads or stores executing at once, oldest first, with stores counted and a load waiting for the bus not counted;
+- a memory size too small for the initial data;
 - wrong-path instructions leaving the table;
 - bad input;
 - an address outside memory;
