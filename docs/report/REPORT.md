@@ -632,6 +632,10 @@ How to build and start the window is in section 5 of the team report.
 | `tests/m3_same_cycle_finish.txt` | M3 | Two instructions finish in the same cycle (twice) | The older one writes back first: write-backs in 4, 5, 7, 8 |
 | `tests/m3_long_div_chain.txt` | M3 | Dependents of a 40-cycle `DIV.D` wait for it | `ADD.D` starts in 43, `MUL.D` in 46; the independent `SUB.D` is done by 7 |
 | `tests/m3_integer_chain.txt` | M3 | `ADDI`/`SUBI` results feed later instructions and a branch | Loop runs twice; `R1 = 0`, `R2 = 10`, `R3 = 9`, ends in cycle 11 |
+
+| `tests/load_after_store_same_address.txt` | M4 | A younger load waits for an older store at address 32 (`R1 = 32`, `F2 = 12.0`) | The load starts after the store completes and reads `12.0` into `F4`. |
+| `tests/store_after_load_same_address.txt` | M4 | A younger store waits for an older load at address 32 (`R1 = 32`, `F2 = 12.0`, required memory preload) | The load reads the initial `5.0` into `F4` before the store writes `12.0` to address 32. |
+| `tests/different_addresses.txt` | M4 | Addresses 32 and 40 share a cache block (`R1 = 32`, `F2 = 12.0`, 16-byte blocks, required memory preload) | The store at address 32 completes before the load at address 40 starts. The load reads `10.0` into `F4`. |
 | `tests/m5_same_block.txt` | M5 | Two loads in one block | Miss, then hit |
 | `tests/m5_block_boundary.txt` | M5 | One load across a block boundary | 2 misses, H + 2P cycles |
 | `tests/m5_lru_eviction.txt` | M5 | LRU eviction in a 2-line cache | 4 misses, 1 hit |
