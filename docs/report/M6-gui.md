@@ -72,7 +72,7 @@ The expected cycle numbers in section 5 follow M3's engine (see M3's section for
 - An instruction issues in cycle c and starts executing in cycle c+1 at the earliest.
 - It writes its result in the cycle after its last execution cycle at the earliest. A dependent instruction starts executing the cycle after the broadcast.
 - When two results are ready together, the oldest goes on the bus and the other waits a cycle.
-- A load or store takes its load/store latency (the address calculation, 0 by default) plus the cycles `Cache.access` returns: the hit latency, plus the miss penalty for each missing block.
+- A load or store takes its load/store latency (the address calculation, 0 by default) plus the cycles `Cache.access` returns: the hit latency, plus the miss penalty for each missing block. At most two loads or stores execute at once in Tomasulo mode; ready ones start oldest first.
 - Stores and branches never write back, so their write column stays empty.
 - Branches are predicted. Instructions issued on a wrong guess are flushed and leave the timing table.
 
