@@ -133,7 +133,7 @@ public final class MainWindow extends JFrame {
 
     private void refresh() {
         boolean loaded = controller.isLoaded();
-        simulation.showSnapshot(loaded ? controller.current() : null);
+        simulation.showSnapshot(loaded ? controller.current() : null, controller::issueStalledAt);
         previousButton.setEnabled(controller.canGoBack());
         nextButton.setEnabled(controller.canGoForward());
         runButton.setEnabled(controller.canGoForward());

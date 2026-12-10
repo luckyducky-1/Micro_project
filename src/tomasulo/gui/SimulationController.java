@@ -46,6 +46,18 @@ public class SimulationController {
         return history.get(position);
     }
 
+    boolean issueStalledAt(int cycle) {
+        if (cycle < 0 || cycle > position) {
+            return false;
+        }
+        for (String event : history.get(cycle).getEvents()) {
+            if (event.startsWith("Issue stalls:")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public int getCycle() {
         return isLoaded() ? current().getCycle() : 0;
     }

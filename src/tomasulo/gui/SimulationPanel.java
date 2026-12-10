@@ -11,6 +11,7 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntPredicate;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
@@ -36,6 +37,8 @@ final class SimulationPanel extends JPanel {
 
     private final ReadOnlyModel timingModel = new ReadOnlyModel();
     private final JTable timingTable = new JTable(timingModel);
+    private final JTabbedPane timingTabs = new JTabbedPane();
+    private final PipelineTimingPanel pipelineTiming = new PipelineTimingPanel();
     private final JPanel stationsPanel = new JPanel(new GridLayout(0, 3, 6, 0));
     private final List<String> stationNames = new ArrayList<>();
     private final List<ReadOnlyModel> stationModels = new ArrayList<>();
@@ -55,7 +58,8 @@ final class SimulationPanel extends JPanel {
 
         JScrollPane timing = new JScrollPane(timingTable);
         timing.setBorder(BorderFactory.createTitledBorder("Instruction timing (by loop iteration)"));
-        timing.setPreferredSize(new Dimension(900, 150));
+        timingTabs.addTab("Timing summary", timing);
+        timingTabs.setPreferredSize(new Dimension(900, 175));
 
         stationsPanel.setBorder(BorderFactory.createTitledBorder("Reservation stations and buffers"));
 
@@ -80,7 +84,7 @@ final class SimulationPanel extends JPanel {
         JSplitPane lower = new JSplitPane(JSplitPane.VERTICAL_SPLIT, stationsPanel, bottom);
         lower.setResizeWeight(0.4);
         lower.setBorder(null);
-        JSplitPane all = new JSplitPane(JSplitPane.VERTICAL_SPLIT, timing, lower);
+        JSplitPane all = new JSplitPane(JSplitPane.VERTICAL_SPLIT, timingTabs, lower);
         all.setResizeWeight(0.2);
         all.setBorder(null);
         add(all, BorderLayout.CENTER);
@@ -88,7 +92,19 @@ final class SimulationPanel extends JPanel {
     }
 
     void showSnapshot(SimulationSnapshot s) {
+        showSnapshot(s, cycle -> false);
+    }
+
+    void showSnapshot(SimulationSnapshot s, IntPredicate issueStalled) {
         boolean regular = s != null && s.getMode() == SimMode.REGULAR_PIPELINE;
+        pipelineTiming.showSnapshot(regular ? s : null, issueStalled);
+        if (regular && timingTabs.indexOfComponent(pipelineTiming) < 0) {
+            timingTabs.addTab("Pipeline stages", pipelineTiming);
+            timingTabs.setSelectedComponent(pipelineTiming);
+        } else if (!regular) {
+            timingTabs.remove(pipelineTiming);
+        }
+
         memoryModel.showMemory(regular ? s.getMemory() : null, regular ? s.getCycle() : 0);
         if (regular && memoryTabs.indexOfComponent(memoryView) < 0) {
             memoryTabs.addTab("Memory", memoryView);
