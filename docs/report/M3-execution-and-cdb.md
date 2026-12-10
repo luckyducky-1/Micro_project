@@ -36,7 +36,9 @@ The cycle in which an instruction starts is its first execution cycle, so with l
 | `DIV.D`, `DIV.S` | FP divide latency |
 | `ADDI`, `SUBI` | integer latency |
 | `BNE`, `BEQ` | branch latency |
-| loads and stores | the cycles the cache returns: hit latency, plus the miss penalty for each missing block |
+| loads and stores | load or store latency (the address calculation), plus the cycles the cache returns: hit latency, plus the miss penalty for each missing block |
+
+**Loads and stores.** The project description asks for a latency for every instruction type, and also for a cache hit latency and miss penalty. We use both: the load or store latency is the address calculation in the buffer, and the cache access follows it. So a load takes *load latency + hit latency (+ miss penalty per missing block)*. The default load and store latency is 0, and 0 is allowed, so with the defaults a memory access costs exactly what the cache says. For example, with load latency 3, an `L.D` that misses takes 3 + 1 + 10 = 14 cycles.
 
 When the count reaches zero, the result is computed. The `.D` instructions use double precision. The `.S` instructions do the arithmetic in single precision and store the result in the FP register. `ADDI` and `SUBI` use 64-bit integers.
 
@@ -83,6 +85,7 @@ There are 32 integer registers (`R0`–`R31`) and 32 floating-point registers (`
 - both register files with their status tags;
 - what is on the bus and which results lost the bus;
 - a copy of the cache;
+- a copy of memory;
 - short sentences describing what happened in this cycle.
 
 A snapshot shares no objects with the engine, so the GUI can keep every snapshot and step backwards through them.
@@ -111,7 +114,8 @@ A snapshot shares no objects with the engine, so the GUI can keep every snapshot
 
 - final register and memory values;
 - what the snapshots contain, and that they are independent;
-- the PDF example loop;
+- the PDF example loop, including the values the stores leave in memory;
+- load and store latency added before the cache time;
 - wrong-path instructions leaving the table;
 - bad input;
 - an address outside memory;

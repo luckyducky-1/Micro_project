@@ -183,8 +183,10 @@ public class ExecutionUnit {
             Running r = new Running();
             r.issueOrder = s.getIssueOrder();
             if (s instanceof LoadStoreBuffer) {
-                // memory instructions take as long as the cache says
-                r.cyclesLeft = ((LoadStoreBuffer) s).startMemoryAccess(cache, memory, cycle);
+                // address calculation (the load/store latency, 0 by default), then the cache access
+                int addressCycles = isStore(s.getOp()) ? config.getStoreLatency() : config.getLoadLatency();
+                r.cyclesLeft = addressCycles
+                        + ((LoadStoreBuffer) s).startMemoryAccess(cache, memory, cycle + addressCycles);
             } else {
                 r.cyclesLeft = latency(s.getOp());
             }

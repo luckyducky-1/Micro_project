@@ -60,7 +60,7 @@ A `SimulationSnapshot` is the full state at the end of one cycle:
 - 32 integer and 32 FP register values, with the 32 + 32 register-status tags
 - the bus broadcast (tag, value, instruction) and the tags that waited for the bus
 - a copy of the cache from `Cache.copy()`
-- a copy of regular-pipeline memory, exposed through `getMemory()`
+- a copy of memory, exposed through `getMemory()` (both modes)
 - event sentences for this cycle
 
 The GUI formats snapshot data for display. The simulation engine computes instruction results. A snapshot must not share mutable objects with the engine, because the controller keeps all of them.
@@ -72,7 +72,7 @@ The expected cycle numbers in section 5 follow M3's engine (see M3's section for
 - An instruction issues in cycle c and starts executing in cycle c+1 at the earliest.
 - It writes its result in the cycle after its last execution cycle at the earliest. A dependent instruction starts executing the cycle after the broadcast.
 - When two results are ready together, the oldest goes on the bus and the other waits a cycle.
-- A load or store takes the cycles `Cache.access` returns: the hit latency, plus the miss penalty for each missing block. The load and store latency settings do not change this.
+- A load or store takes its load/store latency (the address calculation, 0 by default) plus the cycles `Cache.access` returns: the hit latency, plus the miss penalty for each missing block.
 - Stores and branches never write back, so their write column stays empty.
 - Branches are predicted. Instructions issued on a wrong guess are flushed and leave the timing table.
 
@@ -86,18 +86,18 @@ M6 has three test programs. The expected results below were worked out by hand b
 | `tests/m6_custom_configuration.txt` | Every input changes what the simulator shows. | See the two columns below. |
 | `tests/m6_register_preload.txt` | Values from the Setup tab appear in the register tables and are used. | With R1 = 16, F0 = 1.5, F2 = 2.25: R2 = 24, R3 = 12, F4 = 3.75, F6 = 3.375, F8 = 3.0 (address 16 holds 3.0 from the initial data), R1 unchanged. The register tables show the preloaded values at cycle 0. |
 
-`m6_custom_configuration.txt` is run twice. Configuration A is the defaults. Configuration B sets FP add latency 4, FP multiply latency 6, load and store latency 1 (which does not change the timing, see section 4), cache size 32, block size 8, hit latency 2, miss penalty 4 and one FP add station.
+`m6_custom_configuration.txt` is run twice. Configuration A is the defaults. Configuration B sets FP add latency 4, FP multiply latency 6, load and store latency 1 (one address-calculation cycle before each cache access), cache size 32, block size 8, hit latency 2, miss penalty 4 and one FP add station.
 
 | Instruction | A: issue / start / end / write | B: issue / start / end / write |
 |---|---|---|
-| `L.D F0, 0(R1)` | 1 / 2 / 12 / 13 | 1 / 2 / 7 / 8 |
-| `L.D F2, 8(R1)` | 2 / 3 / 3 / 4 | 2 / 3 / 8 / 9 |
-| `ADD.D F4, F0, F2` | 3 / 14 / 15 / 16 | 3 / 10 / 13 / 14 |
-| `ADD.D F6, F4, F2` | 4 / 17 / 18 / 19 | 14 / 15 / 18 / 19 |
-| `MUL.D F8, F6, F0` | 5 / 20 / 29 / 30 | 15 / 20 / 25 / 26 |
-| `S.D F8, 16(R1)` | 6 / 31 / 41 / - | 16 / 27 / 32 / - |
+| `L.D F0, 0(R1)` | 1 / 2 / 12 / 13 | 1 / 2 / 8 / 9 |
+| `L.D F2, 8(R1)` | 2 / 3 / 3 / 4 | 2 / 3 / 9 / 10 |
+| `ADD.D F4, F0, F2` | 3 / 14 / 15 / 16 | 3 / 11 / 14 / 15 |
+| `ADD.D F6, F4, F2` | 4 / 17 / 18 / 19 | 15 / 16 / 19 / 20 |
+| `MUL.D F8, F6, F0` | 5 / 20 / 29 / 30 | 16 / 21 / 26 / 27 |
+| `S.D F8, 16(R1)` | 6 / 31 / 41 / - | 17 / 28 / 34 / - |
 
-In A the second load hits because it falls in the block the first load fetched. In B the 8-byte blocks make all three accesses miss (3 misses, 0 hits). With one FP add station in B, the second add cannot issue until the first one frees the station in cycle 14, and the instructions behind it issue late with it.
+In A the second load hits because it falls in the block the first load fetched. In B the 8-byte blocks make all three accesses miss (3 misses, 0 hits), so each load or store takes 1 + 2 + 4 = 7 cycles. With one FP add station in B, the second add cannot issue until the first one frees the station in cycle 15, and the instructions behind it issue late with it.
 
 For the Memory view check, start Regular Pipeline mode with `S.D F2, 16(R0)` and preload `F2 = 7.5`. At cycle 0 the tab shows ten preset doubles at byte addresses 0 through 72. Address 16 starts at `3.0`. At cycle 12 the store changes it to `7.5`, and the row is shaded. Previous cycle restores `3.0`.
 

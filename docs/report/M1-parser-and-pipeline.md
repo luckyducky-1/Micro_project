@@ -39,7 +39,7 @@ Checked: unknown opcode, wrong operand count, empty operand, register that does 
 | `S.S` / `S.D` | store | `Fs, offset(Rbase)` | 4 / 8 | cache |
 | `BNE` `BEQ` | integer | `Rs, Rt, label` | 8 | branch |
 
-Loads and stores take the cycles the cache returns (hit latency, plus the miss penalty for every missing block), as agreed for the Tomasulo mode. `ProgramParserTest` checks that the station types in this table agree with `Instruction.stationTypeFor`.
+Loads and stores take their load/store latency (the address calculation, 0 by default) plus the cycles the cache returns (hit latency, plus the miss penalty for every missing block), the same rule as in Tomasulo mode. `ProgramParserTest` checks that the station types in this table agree with `Instruction.stationTypeFor`.
 
 ## 3. The regular pipeline
 

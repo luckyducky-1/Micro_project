@@ -13,8 +13,9 @@ public class SimConfig {
     private int fpDivLatency = 40;
     private int intAluLatency = 1;   // ADDI, SUBI
     private int branchLatency = 1;
-    private int loadLatency = 2;
-    private int storeLatency = 2;
+    // Address calculation before the cache access; the cache adds hit latency and miss penalties on top.
+    private int loadLatency = 0;
+    private int storeLatency = 0;
 
     // Number of entries in each station group and buffer
     private int fpAddStations = 3;
@@ -42,8 +43,8 @@ public class SimConfig {
         requirePositive(errors, "FP divide latency", fpDivLatency);
         requirePositive(errors, "Integer ALU latency", intAluLatency);
         requirePositive(errors, "Branch latency", branchLatency);
-        requirePositive(errors, "Load latency", loadLatency);
-        requirePositive(errors, "Store latency", storeLatency);
+        requireNonNegative(errors, "Load latency", loadLatency);
+        requireNonNegative(errors, "Store latency", storeLatency);
 
         requirePositive(errors, "FP add/sub stations", fpAddStations);
         requirePositive(errors, "FP mul/div stations", fpMulDivStations);
@@ -72,6 +73,12 @@ public class SimConfig {
         }
 
         return errors;
+    }
+
+    private static void requireNonNegative(List<String> errors, String name, int value) {
+        if (value < 0) {
+            errors.add(name + " cannot be negative (got " + value + ").");
+        }
     }
 
     private static void requirePositive(List<String> errors, String name, int value) {
