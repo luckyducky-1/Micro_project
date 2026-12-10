@@ -30,6 +30,7 @@ public class RegularPipelineEngineTest {
         modeComparisonRegularIsSlowerThanTomasulo();
         rawHazardStallsUntilTheProducerHasWrittenBack();
         writeBackIsInProgramOrder();
+        divisionsArePipelined();
         forwardedValueIsUsedBeforeTheRegisterIsWritten();
         loadResultIsForwardedToo();
         nothingIssuesBehindABranchUntilItEnds();
@@ -138,6 +139,20 @@ public class RegularPipelineEngineTest {
         equal(3, rows.get(1).execStart, "the ADD.D starts right behind it (units are pipelined)");
         equal(4, rows.get(1).execEnd, "and finishes in cycle 4");
         equal(43, rows.get(1).writeBack, "but writes back only after the older DIV.D");
+    }
+
+    static void divisionsArePipelined() {
+        // The project description requires every FP operation, DIV.D included, to be pipelined: a second
+        // independent DIV.D starts the next cycle, it does not wait for the first (40 cycles) to finish.
+        List<TestRunner.Row> rows = runRegular(new SimConfig(), "DIV.D F2, F4, F6\nDIV.D F8, F10, F12\nMUL.D F14, F16, F18");
+        equal(2, rows.get(0).execStart, "first DIV.D start");
+        equal(3, rows.get(1).execStart, "second DIV.D starts one cycle later");
+        equal(4, rows.get(2).execStart, "a MUL.D right behind them starts one cycle later again");
+        equal(41, rows.get(0).execEnd, "first DIV.D end");
+        equal(42, rows.get(1).execEnd, "second DIV.D end, 40 cycles after its start");
+        equal(42, rows.get(0).writeBack, "write-backs stay in order, one per cycle");
+        equal(43, rows.get(1).writeBack, "second write-back");
+        equal(44, rows.get(2).writeBack, "MUL.D write-back");
     }
 
     static void forwardedValueIsUsedBeforeTheRegisterIsWritten() {

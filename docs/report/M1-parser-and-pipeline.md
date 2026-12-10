@@ -50,8 +50,9 @@ Loads and stores take their load/store latency (the address calculation, 0 by de
 1. **Issue.** One instruction per cycle, in program order, into a single issue slot. The slot must be empty, so an instruction that cannot start executing keeps the slot and the next one waits. The previous instruction may start in the same cycle the next one issues.
 2. **When an instruction stalls.** It cannot start before the cycle after it issued, and it waits while:
    - **RAW:** a source value is not available yet. Results are **forwarded**: the dependent instruction does not wait for the register write-back. It may start the cycle after the producer finished executing (producer ends in cycle *t*, dependent starts in *t* + 1) and takes the value straight from the producer, even if the register itself is written much later because older instructions write first. Loads forward their result the same way. Stores wait for their value register and for their base register, branches for both of theirs.
+   - **Structural hazards** are detected by hardware and resolved by stalling (the project description allows assuming such hardware). There are three: the single issue slot, the one memory port, and the single register write per cycle (rule 4).
    - **Memory port:** a load or store waits until the previous load or store has finished executing. There is one memory port, and memory operations stay in program order, so address clashes cannot happen in this mode.
-3. **Execute.** The first cycle of execution is the start cycle. Latencies are the user's; loads and stores use the cache cycles. Units are pipelined, so independent instructions can overlap (a short `ADD.D` runs while an older `DIV.D` is still busy). Operands are read when the instruction starts, from the register file or forwarded from a producer that has finished but not written back.
+3. **Execute.** The first cycle of execution is the start cycle. Latencies are the user's; loads and stores use the load/store latency plus the cache cycles. **All FP units are fully pipelined, `DIV.D` included**, as the project description requires: a new `DIV.D` (or `MUL.D`, `ADD.D`) may start every cycle, and independent instructions overlap (a short `ADD.D` runs while an older `DIV.D` is still busy). Operands are read when the instruction starts, from the register file or forwarded from a producer that has finished but not written back.
 4. **Write-back.** One register write per cycle, in program order: an instruction writes the first cycle after it finished in which every older register-writing instruction has already written. This is why WAR and WAW hazards cannot occur. Stores and branches have no write-back, as in the Tomasulo tables.
 5. **Branches.** No prediction. Nothing issues after a `BNE`/`BEQ` until it has finished executing; the next instruction (target or fall-through) issues the cycle after. Every loop iteration therefore pays the full branch delay.
 
@@ -60,6 +61,10 @@ Example, `tests/m1_mode_comparison.txt` (default settings): the three `ADD.D` be
 **Memory.** The mode starts from M5's shared initial memory (`Memory.withInitialData`, the ten preset doubles at addresses 0 to 79, everything else zero), so both modes begin with the same contents. Every snapshot carries a copy of the memory (`SimulationSnapshot.getMemory()`), so the GUI can show the initial values and see them change after a store. The cache still starts empty, so the first load from address 0 misses.
 
 **Memory.** The mode starts from M5's shared initial memory (`Memory.withInitialData`, the ten preset doubles at addresses 0 to 79, everything else zero), so both modes begin with the same contents. Every snapshot carries a copy of the memory (`SimulationSnapshot.getMemory()`), so the GUI can show the initial values and see them change after a store. The cache still starts empty, so the first load from address 0 misses.
+
+**What the output shows.** As the project description asks for the regular pipeline, each cycle's snapshot has the timing table (issue, execute start and end, write-back for every instruction, with the stalls visible as the gaps; M6's Pipeline stages tab draws it as a grid), both register files (FP values as decimals), the cache and the memory.
+
+**Same results as Tomasulo.** The two modes differ only in timing. `ModeComparisonTest` runs the PDF example and every branch-free program in `tests/` in both modes and checks that they end with the same integer registers, FP registers and memory bytes. For the PDF example with `F4 = 2` and `F6 = 1` both end with `R1 = 32`, `F2 = 13.0` and memory at addresses 0, 8, 16 and 24 equal to 9, 5, 7 and 13; Tomasulo takes 46 cycles and the regular pipeline 90.
 
 `RegularPipelineRunner` runs an engine to the end and returns its timing table in the `TestRunner` row format. `ModeEngine` is what the window uses: it sends `TOMASULO` mode to the Tomasulo engine and `REGULAR_PIPELINE` mode to this one.
 
@@ -75,12 +80,12 @@ Example, `tests/m1_mode_comparison.txt` (default settings): the three `ADD.D` be
 
 ## 5. Tests
 
-Unit tests: `ProgramParserTest` (every opcode and format, labels, comments, each error message) and `RegularPipelineEngineTest` (RAW stall, forwarding of ALU and load results, in-order write-back, branch stall, memory port, store-then-load values, single/double precision, operands read at start, stepping, rejected input). Test programs, with the expected result written by hand before the run:
+Unit tests: `ProgramParserTest` (every opcode and format, labels, comments, each error message) and `ModeComparisonTest` and `RegularPipelineEngineTest` (RAW stall, pipelined `DIV.D`, forwarding of ALU and load results, in-order write-back, branch stall, memory port, store-then-load values, single/double precision, operands read at start, stepping, rejected input). Test programs, with the expected result written by hand before the run:
 
 | Program | What it checks | Expected |
 |---|---|---|
 | `tests/m1_pdf_example.txt` | the project's example loop runs end to end (4 iterations) | `m1_pdf_example.regular.expected`, ends in cycle 90 |
 | `tests/m1_bad_input.txt` | wrong opcode, missing operand, missing label, bad operands: each reported with its line | `m1_bad_input.errors` |
-| `tests/m1_mode_comparison.txt` | the same code takes more cycles in the regular pipeline | `m1_mode_comparison.regular.expected` (26 cycles) and `m1_mode_comparison.expected` (Tomasulo, 24 cycles) |
+| `tests/m1_mode_comparison.txt` | the same code takes more cycles in the regular pipeline | `m1_mode_comparison.regular.expected` (26 cycles) and `m1_mode_comparison.expected` (Tomasulo, 24 cycles); `ModeComparisonTest` also checks that both modes end with the same registers and memory |
 
 The regular tables use the `.regular.expected` name so that `TestRunner.runAll`, which runs every `NAME.expected` with the Tomasulo engine, does not pick them up. The Tomasulo table for `m1_mode_comparison` is checked against M3's cycle engine (by `TomasuloEngineTest`) and matches it cycle for cycle.
