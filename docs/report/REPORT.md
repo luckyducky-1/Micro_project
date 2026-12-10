@@ -1,15 +1,5 @@
 # CSEN 702 — Tomasulo Simulator: Team Report
 
-> **Editor notes (delete this block before submission)**
->
-> Each member writes their section as `docs/report/Mx-<topic>.md`. Send it to M5 by **Dec 7**. M5 merges everything into this file by **Dec 9**.
->
-> Before submitting, check that:
-> - [ ] All six module sections are merged under section 3, in one style.
-> - [ ] The four explanations the PDF asks for are present: cache addressing (M5), CDB conflicts when two instructions finish in the same cycle (M3), branch misprediction and flush approach (M2), address clashes (M4).
-> - [ ] Terms are spelled the same everywhere: "reservation station", "load buffer", "store buffer", "CDB", "regular pipeline".
-> - [ ] Every test program in `tests/` is listed in section 4 with its expected result.
-> - [ ] The zip `TeamXX` contains this report, the source code, and a text file with names, IDs and tutorial numbers.
 
 ## 1. Introduction
 
@@ -190,6 +180,8 @@ All M2 classes live in `tomasulo.issue`. Every stateful class provides a `copy()
 
 | Program | Preloaded values | What it checks | Expected result |
 |---|---|---|---|
+
+
 | `tests/m2_raw_war_waw.txt` | `F0=2, F2=4, F4=6, F6=3, F8=5` | RAW (`F0`), WAR (`F2`), and WAW (`F0`) in one sequence | `SUB.D` (WAR) and second `ADD.D` (WAW) do not stall on `MUL.D`; `ADD.D F6` (RAW) waits for `Mul1` on CDB. Final: `F0=10.0`, `F2=-1.0`, `F6=29.0` |
 | `tests/m2_mispredicted_branch.txt` | `R1=0, R2=24, F0=1, F2=2, F4=0` | 3-iteration loop with 2-bit predictor (starts `STRONGLY_TAKEN` / `11`) | Iter 1 and Iter 2 predict taken correctly; Iter 3 mispredicts loop exit as taken (flushes speculative iter 4 `ADD.D`/`ADDI`, counter `11 -> 10`), then executes fall-through `ADD.D F6`; finishes in cycle 15. Final: `R1=24`, `F4=3.0`, `F6=5.0` |
 | `tests/m2_full_stations.txt` | `FpAddLatency=4`, `F2=1, F4=2, F6=3, F8=4`, 3 FP Add stations | Structural hazard when all FP add stations are busy | First 3 `ADD.D` instructions issue to `Add1`–`Add3` in cycles 1–3; 4th `ADD.D` stalls in cycles 4–5 (`NO_FREE_STATION`) and issues in cycle 6 when `Add1` frees; finishes in cycle 11. Final: `F0=3.0`, `F10=4.0`, `F12=5.0`, `F14=5.0` |
@@ -626,6 +618,9 @@ How to build and start the window is in section 5 of the team report.
 
 | Program | Module | What it checks | Expected result |
 |---|---|---|---|
+| `tests/m1_pdf_example.txt` | M1 | The project’s example loop runs end to end | Four iterations. The regular pipeline finishes in cycle 90. |
+| `tests/m1_bad_input.txt` | M1 | Invalid instructions and operands produce line-numbered errors | The parser reports an unknown opcode, a missing operand, an undefined label, and invalid operands on their respective lines. |
+| `tests/m1_mode_comparison.txt` | M1 | Default timing for the same program in both modes | Regular Pipeline finishes in 26 cycles and Tomasulo finishes in 24 cycles. |
 | `tests/m2_raw_war_waw.txt` | M2 | RAW (`F0`), WAR (`F2`) and WAW (`F0`) hazards in one sequence | `SUB.D` (WAR) and second `ADD.D` (WAW) finish in cycles 6 and 7 without stalling on `MUL.D`; `ADD.D F6` (RAW) waits until cycle 13 after `MUL.D` writes back in 12; `F0 = 10.0`, `F2 = -1.0`, `F6 = 29.0` |
 | `tests/m2_mispredicted_branch.txt` | M2 | 3-iteration loop with 2-bit predictor (starts `11`) and misprediction flush | Predicts iters 1–2 taken correctly, mispredicts iter 3 loop exit as taken (flushes speculative iter 4); finishes in cycle 15 with `R1 = 24`, `F4 = 3.0`, `F6 = 5.0` |
 | `tests/m2_full_stations.txt` | M2 | Structural stall when all 3 FP add stations are busy (`FpAddLatency = 4`) | First three `ADD.D` issue in cycles 1–3; fourth stalls in cycles 4–5 and issues in cycle 6 when `Add1` frees; finishes in cycle 11 with `F0 = 3.0`, `F10 = 4.0`, `F12 = 5.0`, `F14 = 5.0` |
@@ -638,7 +633,7 @@ How to build and start the window is in section 5 of the team report.
 | `tests/different_addresses.txt` | M4 | Addresses 32 and 40 share a cache block (`R1 = 32`, `F2 = 12.0`, 16-byte blocks, required memory preload) | The store at address 32 completes before the load at address 40 starts. The load reads `10.0` into `F4`. |
 | `tests/m5_same_block.txt` | M5 | Two loads in one block | Miss, then hit |
 | `tests/m5_block_boundary.txt` | M5 | One load across a block boundary | 2 misses, H + 2P cycles |
-| `tests/m5_lru_eviction.txt` | M5 | LRU eviction in a 2-line cache | 4 misses, 1 hit |
+| `tests/m5_lru_eviction.txt` | M5 | LRU eviction with `CacheSize = 32` bytes and 16-byte blocks (2 cache lines) | 4 misses, 1 hit |
 | `m6_step_through_pdf_example.txt` | M6 | Next and Previous show matching state through the PDF example | 4 iterations, 26 timing rows, `R1 = 32`; stepping back to cycle 0 and forward again shows the same snapshot at every cycle |
 | `m6_custom_configuration.txt` | M6 | Every setup input changes what the simulator shows | Run with the defaults and with a second configuration; per-instruction cycles in section 3.6 |
 | `m6_register_preload.txt` | M6 | Register values from the Setup tab are shown and used | `R1 = 16`, `F0 = 1.5`, `F2 = 2.25` give `R2 = 24`, `R3 = 12`, `F4 = 3.75`, `F6 = 3.375` |
