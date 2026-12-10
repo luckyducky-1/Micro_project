@@ -39,8 +39,8 @@ public final class ConfigModel {
         new Field("fpDivLatency", "FP divide", LATENCIES, SimConfig::getFpDivLatency, SimConfig::setFpDivLatency),
         new Field("intAluLatency", "Integer ADDI/SUBI", LATENCIES, SimConfig::getIntAluLatency, SimConfig::setIntAluLatency),
         new Field("branchLatency", "Branch", LATENCIES, SimConfig::getBranchLatency, SimConfig::setBranchLatency),
-        new Field("loadLatency", "Load", LATENCIES, SimConfig::getLoadLatency, SimConfig::setLoadLatency),
-        new Field("storeLatency", "Store", LATENCIES, SimConfig::getStoreLatency, SimConfig::setStoreLatency),
+        new Field("loadLatency", "Load (address calc.)", LATENCIES, SimConfig::getLoadLatency, SimConfig::setLoadLatency),
+        new Field("storeLatency", "Store (address calc.)", LATENCIES, SimConfig::getStoreLatency, SimConfig::setStoreLatency),
 
         new Field("fpAddStations", "FP add/sub stations", STATIONS, SimConfig::getFpAddStations, SimConfig::setFpAddStations),
         new Field("fpMulDivStations", "FP mul/div stations", STATIONS, SimConfig::getFpMulDivStations, SimConfig::setFpMulDivStations),

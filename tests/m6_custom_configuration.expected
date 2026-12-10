@@ -1,8 +1,9 @@
 # Second configuration of this program (the first is the defaults, checked in M6ProgramsTest):
-# FP add latency 4, FP multiply latency 6, cache size 32, block size 8, hit latency 2, miss penalty 4,
-# one FP add station. The 8-byte blocks make all three accesses miss.
-# The second ADD.D cannot issue until the first one frees the only FP add station in cycle 14,
-# and the instructions behind it issue late with it. The store never writes back. Ends in cycle 32.
+# FP add latency 4, FP multiply latency 6, load and store latency 1, cache size 32, block size 8,
+# hit latency 2, miss penalty 4, one FP add station. The 8-byte blocks make all three accesses miss,
+# so each load or store takes 1 (address calculation) + 2 (hit) + 4 (miss penalty) = 7 cycles.
+# The second ADD.D cannot issue until the first one frees the only FP add station in cycle 15,
+# and the instructions behind it issue late with it. The store never writes back. Ends in cycle 34.
 
 FpAddLatency = 4
 FpMulLatency = 6
@@ -15,9 +16,9 @@ CacheMissPenalty = 4
 FpAddStations = 1
 
 instruction       | issue | exec start | exec end | write-back
-L.D F0, 0(R1)     | 1     | 2          | 7        | 8
-L.D F2, 8(R1)     | 2     | 3          | 8        | 9
-ADD.D F4, F0, F2  | 3     | 10         | 13       | 14
-ADD.D F6, F4, F2  | 14    | 15         | 18       | 19
-MUL.D F8, F6, F0  | 15    | 20         | 25       | 26
-S.D F8, 16(R1)    | 16    | 27         | 32       | -
+L.D F0, 0(R1)     | 1     | 2          | 8        | 9
+L.D F2, 8(R1)     | 2     | 3          | 9        | 10
+ADD.D F4, F0, F2  | 3     | 11         | 14       | 15
+ADD.D F6, F4, F2  | 15    | 16         | 19       | 20
+MUL.D F8, F6, F0  | 16    | 21         | 26       | 27
+S.D F8, 16(R1)    | 17    | 28         | 34       | -

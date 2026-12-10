@@ -35,6 +35,7 @@ public class RegularPipelineEngineTest {
         nothingIssuesBehindABranchUntilItEnds();
         memoryOperationsUseOneMemoryPortInOrder();
         storeThenLoadGivesTheStoredValue();
+        loadAndStoreLatencyComeBeforeTheCache();
         singleAndDoublePrecisionAndIntegerResults();
         anOperandIsReadWhenTheInstructionStarts();
         startsWithTheSharedInitialMemory();
@@ -65,6 +66,18 @@ public class RegularPipelineEngineTest {
             last = engine.step();
         }
         return last;
+    }
+
+    /** Same rule as Tomasulo mode: load/store latency (address calculation) + the cache time. */
+    static void loadAndStoreLatencyComeBeforeTheCache() {
+        SimConfig c = new SimConfig();
+        c.setLoadLatency(3);
+        c.setStoreLatency(2);
+        List<TestRunner.Row> t = runRegular(c, "L.D F0, 0(R0)\nS.D F0, 8(R0)");
+        equal(2, t.get(0).execStart, "L.D starts");
+        equal(15, t.get(0).execEnd, "L.D = 3 + (1 + 10) cycles");
+        equal(16, t.get(1).execStart, "S.D takes F0 by forwarding");
+        equal(18, t.get(1).execEnd, "S.D = 2 + 1 cycles");
     }
 
     static void pdfExampleMatchesTheHandTracedTable() throws IOException {

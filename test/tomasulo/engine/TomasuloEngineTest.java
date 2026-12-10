@@ -37,6 +37,7 @@ public class TomasuloEngineTest {
         loadStartsOver();
         pdfExampleRunsToTheEnd();
         storesReachMemory();
+        loadAndStoreLatencyComeBeforeTheCache();
         mispredictedBranchLeavesNoRowBehind();
         badInputIsRejected();
         addressOutsideMemoryIsReported();
@@ -208,6 +209,26 @@ public class TomasuloEngineTest {
         }
         equal(13.0, s.getFpRegister(2), "F2 after the last iteration = 6 * 2 + 1, the same as the regular pipeline");
         check(s.getMemory() != null, "the snapshot carries a copy of memory");
+    }
+
+    /** Load/store latency is the address calculation; the cache time (hit latency + miss penalty) comes after it. */
+    static void loadAndStoreLatencyComeBeforeTheCache() {
+        SimConfig c = new SimConfig();
+        c.setLoadLatency(3);
+        c.setStoreLatency(2);
+        SimulationSnapshot s = run(c, "L.D F0, 0(R0)\nS.D F0, 8(R0)");
+        List<TimingRow> t = s.getTiming();
+        // L.D: 3 address cycles + 1 hit + 10 miss penalty = 14 cycles, 2-15, on the bus in 16
+        equal(2, t.get(0).getExecStart(), "L.D starts");
+        equal(15, t.get(0).getExecEnd(), "L.D = 3 + (1 + 10) cycles");
+        equal(16, t.get(0).getWriteBack(), "L.D writes back");
+        // S.D gets F0 from the bus in 16, starts in 17: 2 address cycles + 1 hit (same block) = 3 cycles
+        equal(17, t.get(1).getExecStart(), "S.D starts after the bus");
+        equal(19, t.get(1).getExecEnd(), "S.D = 2 + 1 cycles");
+        equal(4.0, s.getMemory().readDouble(8), "S.D wrote the loaded value");
+
+        SimulationSnapshot d = run(new SimConfig(), "L.D F0, 0(R0)");
+        equal(12, d.getTiming().get(0).getExecEnd(), "default latency 0: the load takes only the cache time (2-12)");
     }
 
     static void storesReachMemory() {

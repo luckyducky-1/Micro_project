@@ -41,7 +41,7 @@ List<String> errors = config.validate(); // empty = OK; otherwise show the messa
 
 | Group | Getter / setter pair (`getX()` / `setX(int)`) | Default |
 |---|---|---|
-| Latencies (cycles) | `FpAddLatency` (ADD/SUB .D/.S), `FpMulLatency`, `FpDivLatency`, `IntAluLatency` (ADDI/SUBI), `BranchLatency`, `LoadLatency`, `StoreLatency` | 2, 10, 40, 1, 1, 2, 2 |
+| Latencies (cycles) | `FpAddLatency` (ADD/SUB .D/.S), `FpMulLatency`, `FpDivLatency`, `IntAluLatency` (ADDI/SUBI), `BranchLatency`, `LoadLatency`, `StoreLatency` | 2, 10, 40, 1, 1, 0, 0 |
 | Station / buffer sizes | `FpAddStations`, `FpMulDivStations`, `IntegerStations`, `LoadBuffers`, `StoreBuffers` | 3, 2, 2, 3, 3 |
 | Cache and memory | `CacheSize`, `BlockSize` (bytes), `CacheHitLatency`, `CacheMissPenalty` (cycles), `MemorySize` (bytes) | 64, 16, 1, 10, 1024 |
 | Registers | `getIntRegister(i)` / `setIntRegister(i, long)`, `getFpRegister(i)` / `setFpRegister(i, double)`, `i` in 0..31 | all 0 |
@@ -96,7 +96,7 @@ Addresses are `int`. `LoadStoreBuffer.effectiveAddress()` returns `Long`, so cas
 
 ### Open questions for the team
 
-- **Load/store latency vs. cache cost (M4, M3).** Should a load take `LoadLatency + cache cycles`, or only the cache cycles (as in lecture 13, where the cache miss sets the load time)? `SimConfig` holds both numbers either way.
+- **Load/store latency vs. cache cost (M4, M3). Decided:** a load or store takes `LoadLatency`/`StoreLatency` (the address calculation, 0 by default, 0 allowed) plus the cache cycles. With the defaults this is the cache time alone, as in lecture 13.
 - **Latency for integer ADD/SUB or BEQ** if the parser supports them (M1). Right now they share `IntAluLatency` / `BranchLatency`.
 
 ## M2 — Issue & Branches (`tomasulo.issue`)
