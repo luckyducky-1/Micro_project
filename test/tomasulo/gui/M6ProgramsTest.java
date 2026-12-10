@@ -127,7 +127,7 @@ public class M6ProgramsTest {
         equal(12L, end.getIntRegister(3), "R3 = R1 - 4");
         equal(3.75, end.getFpRegister(4), "F4 = F0 + F2");
         equal(3.375, end.getFpRegister(6), "F6 = F0 * F2");
-        equal(0.0, end.getFpRegister(8), "F8 loads address 16, which holds zero");
+        equal(3.0, end.getFpRegister(8), "F8 loads address 16, which holds 3.0 from the initial data");
     }
 
     private static SimulationSnapshot run(String program, SimConfig config) {

@@ -97,7 +97,7 @@ public class TomasuloEngine implements SimulationEngine {
         issueStage = new IssueStage();
         exec = new ExecutionUnit(config);
         cache = new Cache(config);
-        memory = new Memory(config.getMemorySize());
+        memory = Memory.withInitialData(config.getMemorySize()); // same starting data as the regular pipeline
 
         cycle = 0;
         finished = false;
@@ -267,6 +267,7 @@ public class TomasuloEngine implements SimulationEngine {
             b.addCdbWaiting(tag);
         }
         b.cache(cache.copy());
+        b.memory(memory.copy());
         for (String e : events) {
             b.addEvent(e);
         }

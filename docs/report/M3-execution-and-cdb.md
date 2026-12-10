@@ -69,7 +69,7 @@ There are 32 integer registers (`R0`–`R31`) and 32 floating-point registers (`
 
 `TomasuloEngine` implements the `SimulationEngine` interface the GUI uses:
 
-- `load` checks the configuration, parses the program with M1's parser, and builds every part fresh: queue, stations, register status, register files, branch unit, cache and memory. A bad program or configuration gives an error message, with line numbers for the program.
+- `load` checks the configuration, parses the program with M1's parser, and builds every part fresh: queue, stations, register status, register files, branch unit, cache and memory. Memory starts with M5's initial data (ten doubles at addresses 0–79), the same as in the regular pipeline, so both modes compute the same values. Each snapshot carries a copy of memory for the GUI. A bad program or configuration gives an error message, with line numbers for the program.
 - `step` runs one cycle as described in section 1 and returns a snapshot.
 - The run is finished when nothing is left to fetch, no station or buffer is busy, and no branch is unresolved. A program that is still running after 100,000 cycles is stopped with an error, in case its loop never ends.
 
@@ -124,4 +124,4 @@ A snapshot shares no objects with the engine, so the GUI can keep every snapshot
 |---|---|---|
 | `tests/m3_same_cycle_finish.txt` | Two instructions finish in the same cycle, twice (cycles 3 and 6) | The older one writes back first each time: write-backs in 4, 5, 7, 8. Final `F2 = 8`, `R2 = 24`, `F10 = 2`, `R3 = 20` |
 | `tests/m3_long_div_chain.txt` | Instructions that depend on a 40-cycle `DIV.D` wait for it | `DIV.D` 2–41, written in 42; `ADD.D` starts in 43; `MUL.D` starts in 46 and writes back in 56; the independent `SUB.D` finishes by cycle 7. Final `F2 = 3`, `F8 = 4`, `F12 = 12`, `F14 = -2` |
-| `tests/m3_integer_chain.txt` | `ADDI`/`SUBI` results feed later instructions and a branch | The loop runs twice. Both branch guesses are wrong (not taken, then taken), but each branch resolves before anything issues after it. Final `R1 = 0`, `R2 = 10`, `R3 = 9`; ends in cycle 11 |
+| `tests/m3_integer_chain.txt` | `ADDI`/`SUBI` results feed later instructions and a branch | The loop runs twice. The predictor starts at strongly taken, so the first guess is right and the second (loop exit) is wrong, but each branch resolves before anything issues after it. Final `R1 = 0`, `R2 = 10`, `R3 = 9`; ends in cycle 11 |
