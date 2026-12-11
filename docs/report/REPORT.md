@@ -235,7 +235,7 @@ The cycle in which an instruction starts is its first execution cycle, so with l
 
 **Loads and stores.** The project description asks for a latency for every instruction type, and also for a cache hit latency and miss penalty. We use both: the load or store latency is the address calculation in the buffer, and the cache access follows it. So a load takes *load latency + hit latency (+ miss penalty per missing block)*. The default load and store latency is 0, and 0 is allowed, so with the defaults a memory access costs exactly what the cache says. For example, with load latency 3, an `L.D` that misses takes 3 + 1 + 10 = 14 cycles.
 
-**At most two memory accesses at once.** At most two loads or stores execute at the same time. A load or store holds one of the two slots from its first execution cycle to its last (address calculation and cache access). A load that has finished and is waiting for the bus does not hold a slot, and neither does a store still waiting for its value. When more are ready than there are free slots, the oldest start first and the others wait; the GUI's event log shows "waits: 2 loads/stores are already executing". Example: three loads that all miss, issued in cycles 1–3, run in cycles 2–12, 3–13 and 13–23. The regular pipeline has a single memory port, so it never runs two at once.
+**At most two memory accesses at once.** At most two loads or stores execute at the same time, and they may overlap only if they touch different cache blocks. An access that spans a block boundary waits if either block is already in use. A load or store holds one of the two slots from its first execution cycle to its last (address calculation and cache access). A load that has finished and is waiting for the bus does not hold a slot, and neither does a store still waiting for its value. When more are ready than there are free slots, the oldest start first and the others wait; the GUI's event log shows "waits: 2 loads/stores are already executing". Example: three loads that all miss, issued in cycles 1–3, run in cycles 2–12, 3–13 and 13–23. The regular pipeline has a single memory port, so it never runs two at once.
 
 When the count reaches zero, the result is computed. The `.D` instructions use double precision. The `.S` instructions do the arithmetic in single precision and store the result in the FP register. `ADDI` and `SUBI` use 64-bit integers.
 
@@ -373,17 +373,12 @@ The Java demos were run in Eclipse. After PR #2 merged, the station and memory p
 
 To run the Member 4 demos, open Micro_project in Eclipse. In src → tomasulo.stations, right-click StationGroup.java and choose Run As → Java Application. Repeat for LoadStoreBuffer.java and check the results in the Console.
 
-I verified three memory-ordering cases in the Tomasulo GUI launched from Eclipse. For the same-address store followed by a load, the store finished in cycle 12, the load started in cycle 13, and F4 received 5.0 in cycle 14. In the reverse case, the load read the old value of 0.0 before the store began in cycle 13. For accesses at addresses 32 and 48 with 16-byte cache blocks, the store ran in cycles 2–12 and the load ran in cycles 3–13, confirming that accesses to different blocks can overlap.
+With R1 = 32, F2 = 12.0, and the required memory preload, the store-then-load test returned 12.0 in F4. In the reverse order, the load read the initial 5.0 before the store wrote 12.0. With 16-byte cache blocks, the store at address 32 completed in cycle 12 and the load at address 40 started in cycle 13 and read 10.0. Using address 48 for the load instead allowed the two accesses to overlap.
 
 ##### MIPS test programs
 
-For these cases, start with `R1 = 32`, `F2 = 5.0`, and double values 2.0 and 7.0 at addresses 32 and 40, respectively. The table records the expected results for the end-to-end simulator runs.
+Section 4 lists the three M4 test programs, their setup values, and their expected results.
 
-| Program | Expected result |
-|---|---|
-| `tests/load_after_store_same_address.txt` | The load waits for the older store at address 32 and reads 5.0 into `F4`. |
-| `tests/store_after_load_same_address.txt` | The older load reads 2.0 into `F4` before the younger store changes address 32 to 5.0. |
-| `tests/different_addresses.txt` | The store at address 32 does not cause an address-clash stall for the load at address 40. The load reads 7.0 into `F4`. |
 
 ### 3.5 Memory hierarchy (M5)
 
@@ -539,6 +534,9 @@ The Simulation tab shows the state at the end of the current cycle:
 
 - The timing table has one row per instruction and loop iteration, with its issue, execution start, execution end and write-result cycles. A cell stays empty until that event has happened.
 - In Regular Pipeline mode, the Pipeline stages tab shows a cycle-by-cycle grid. IS marks issue, EX execution, WB write-back, and yellow ST cells mark stalls. The Issue slot row shows cycles where issue was blocked. Use Earlier cycles and Later cycles to inspect the recorded trace, or Timing summary to see each instruction's milestone cycles.
+
+![Regular Pipeline stages at cycle 90 showing issue, execution, write-back, and stalls](img/m6-pipeline-stages.png)
+
 - One table per station group or buffer (FP add/sub, FP mul/div, integer, load, store) shows Tag, Busy, Op, Vj, Vk, Qj, Qk, A and the execution cycles left. Busy rows are shaded.
 - The two register tables show each value and its Qi, the tag of the station that will produce the next value. Rows that are waiting on a station are shaded.
 - The data cache table shows each line's block number, address range and last-used cycle, with hit and miss counts under it.
@@ -601,18 +599,18 @@ M6 has three test programs. The expected results below were worked out by hand b
 |---|---|---|
 | `tests/m6_step_through_pdf_example.txt` | Next and Previous show matching state through the PDF example. | Four iterations, 26 timing rows, R1 = 32 at the end. First rows (issue, execution start, execution end, write): `ADDI R1` 1, 2, 2, 3; `ADDI R2` 2, 3, 3, 4; first `L.D` 3, 4, 14, 15. Stepping back from the last cycle to cycle 0 and forward again shows the same snapshot at every cycle. The timing table loses a row only when a wrong branch guess flushes an instruction (once, at the loop exit). |
 | `tests/m6_custom_configuration.txt` | Every input changes what the simulator shows. | See the two columns below. |
-| `tests/m6_register_preload.txt` | Values from the Setup tab appear in the register tables and are used. | With R1 = 16, F0 = 1.5, F2 = 2.25: R2 = 24, R3 = 12, F4 = 3.75, F6 = 3.375, F8 = 0.0 (address 16 holds zero), R1 unchanged. The register tables show the preloaded values at cycle 0. |
+| `tests/m6_register_preload.txt` | Values from the Setup tab appear in the register tables and are used. | With R1 = 16, F0 = 1.5, F2 = 2.25: R2 = 24, R3 = 12, F4 = 3.75, F6 = 3.375, F8 = 3.0 (address 16 is initialized to 3.0), R1 unchanged. The register tables show the preloaded values at cycle 0. |
 
 `m6_custom_configuration.txt` is run twice. Configuration A is the defaults. Configuration B sets FP add latency 4, FP multiply latency 6, load and store latency 1 (one address-calculation cycle before each cache access), cache size 32, block size 8, hit latency 2, miss penalty 4 and one FP add station.
 
 | Instruction | A: issue / start / end / write | B: issue / start / end / write |
 |---|---|---|
 | `L.D F0, 0(R1)` | 1 / 2 / 12 / 13 | 1 / 2 / 8 / 9 |
-| `L.D F2, 8(R1)` | 2 / 3 / 3 / 4 | 2 / 3 / 9 / 10 |
-| `ADD.D F4, F0, F2` | 3 / 14 / 15 / 16 | 3 / 11 / 14 / 15 |
-| `ADD.D F6, F4, F2` | 4 / 17 / 18 / 19 | 15 / 16 / 19 / 20 |
-| `MUL.D F8, F6, F0` | 5 / 20 / 29 / 30 | 16 / 21 / 26 / 27 |
-| `S.D F8, 16(R1)` | 6 / 31 / 41 / - | 17 / 28 / 34 / - |
+| `L.D F2, 8(R1)` | 2 / 13 / 13 / 14 | 2 / 3 / 9 / 10 |
+| `ADD.D F4, F0, F2` | 3 / 15 / 16 / 17 | 3 / 11 / 14 / 15 |
+| `ADD.D F6, F4, F2` | 4 / 18 / 19 / 20 | 15 / 16 / 19 / 20 |
+| `MUL.D F8, F6, F0` | 5 / 21 / 30 / 31 | 16 / 21 / 26 / 27 |
+| `S.D F8, 16(R1)` | 6 / 32 / 42 / - | 17 / 28 / 34 / - |
 
 In A the second load hits because it falls in the block the first load fetched. In B the 8-byte blocks make all three accesses miss (3 misses, 0 hits), so each load or store takes 1 + 2 + 4 = 7 cycles. With one FP add station in B, the second add cannot issue until the first one frees the station in cycle 15, and the instructions behind it issue late with it.
 
@@ -637,7 +635,6 @@ How to build and start the window is in section 5 of the team report.
 | `tests/m3_same_cycle_finish.txt` | M3 | Two instructions finish in the same cycle (twice) | The older one writes back first: write-backs in 4, 5, 7, 8 |
 | `tests/m3_long_div_chain.txt` | M3 | Dependents of a 40-cycle `DIV.D` wait for it | `ADD.D` starts in 43, `MUL.D` in 46; the independent `SUB.D` is done by 7 |
 | `tests/m3_integer_chain.txt` | M3 | `ADDI`/`SUBI` results feed later instructions and a branch | Loop runs twice; `R1 = 0`, `R2 = 10`, `R3 = 9`, ends in cycle 11 |
-
 | `tests/load_after_store_same_address.txt` | M4 | A younger load waits for an older store at address 32 (`R1 = 32`, `F2 = 12.0`) | The load starts after the store completes and reads `12.0` into `F4`. |
 | `tests/store_after_load_same_address.txt` | M4 | A younger store waits for an older load at address 32 (`R1 = 32`, `F2 = 12.0`, required memory preload) | The load reads the initial `5.0` into `F4` before the store writes `12.0` to address 32. |
 | `tests/different_addresses.txt` | M4 | Addresses 32 and 40 share a cache block (`R1 = 32`, `F2 = 12.0`, 16-byte blocks, required memory preload) | The store at address 32 completes before the load at address 40 starts. The load reads `10.0` into `F4`. |
@@ -648,6 +645,7 @@ How to build and start the window is in section 5 of the team report.
 | `m6_custom_configuration.txt` | M6 | Every setup input changes what the simulator shows | Run with the defaults and with a second configuration; per-instruction cycles in section 3.6 |
 | `m6_register_preload.txt` | M6 | Register values from the Setup tab are shown and used | `R1 = 16`, `F0 = 1.5`, `F2 = 2.25` give `R2 = 24`, `R3 = 12`, `F4 = 3.75`, `F6 = 3.375` |
 | `S.D F2, 16(R0)` (entered in Setup) | M6 | Regular Pipeline Memory tab and cycle history | With `F2 = 7.5`, address 16 changes from `3.0` to `7.5` at cycle 12. The row is shaded after the store. Previous cycle restores `3.0`. |
+
 
 ## 5. How to run
 
