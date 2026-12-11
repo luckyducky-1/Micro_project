@@ -184,6 +184,9 @@ public class TomasuloEngine implements SimulationEngine {
             events.add(textOf(order) + " waits: " + ExecutionUnit.MAX_MEMORY_ACCESSES
                     + " loads/stores are already executing.");
         }
+        for (Long order : exec.waitingForCacheBlock()) {
+            events.add(textOf(order) + " waits: a cache block is busy.");
+        }
 
         if (res == null) {
             return;

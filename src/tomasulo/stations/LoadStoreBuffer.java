@@ -58,7 +58,7 @@ public class LoadStoreBuffer extends ReservationStation {
 
         return true;
     }
-    private int accessSize() {
+    public int accessSize() {
         switch (op) {
             case "LW":
             case "SW":

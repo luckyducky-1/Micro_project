@@ -78,11 +78,11 @@ public class M6ProgramsTest {
 
         List<TimingRow> a = run(program, new SimConfig()).getTiming();
         row(a, 0, "L.D F0, 0(R1)", 1, 2, 12, 13);
-        row(a, 1, "L.D F2, 8(R1)", 2, 3, 3, 4);
-        row(a, 2, "ADD.D F4, F0, F2", 3, 14, 15, 16);
-        row(a, 3, "ADD.D F6, F4, F2", 4, 17, 18, 19);
-        row(a, 4, "MUL.D F8, F6, F0", 5, 20, 29, 30);
-        row(a, 5, "S.D F8, 16(R1)", 6, 31, 41, null);
+        row(a, 1, "L.D F2, 8(R1)", 2, 13, 13, 14);
+        row(a, 2, "ADD.D F4, F0, F2", 3, 15, 16, 17);
+        row(a, 3, "ADD.D F6, F4, F2", 4, 18, 19, 20);
+        row(a, 4, "MUL.D F8, F6, F0", 5, 21, 30, 31);
+        row(a, 5, "S.D F8, 16(R1)", 6, 32, 42, null);
 
         SimConfig b = new SimConfig();
         b.setFpAddLatency(4);
