@@ -540,7 +540,7 @@ The Simulation tab shows the state at the end of the current cycle:
 - One table per station group or buffer (FP add/sub, FP mul/div, integer, load, store) shows Tag, Busy, Op, Vj, Vk, Qj, Qk, A and the execution cycles left. Busy rows are shaded.
 - The two register tables show each value and its Qi, the tag of the station that will produce the next value. Rows that are waiting on a station are shaded.
 - The data cache table shows each line's block number, address range and last-used cycle, with hit and miss counts under it.
-- In Regular Pipeline mode, the Memory tab sits next to Cache. Each row shows a byte address, up to eight bytes in hexadecimal, and the double represented by a complete eight-byte row. The view reads the selected cycle's snapshot. Yellow shading marks rows whose bytes differ from the last displayed cycle.
+- In both Tomasulo and Regular Pipeline mode, the Memory tab sits next to Cache. Each row shows a byte address, up to eight bytes in hexadecimal, and the double represented by a complete eight-byte row. The view reads the selected cycle's snapshot. Yellow shading marks rows whose bytes differ from the last displayed cycle.
 - The instruction queue lists the instructions that have not issued yet, next one first.
 - The bus line shows the tag and value on the common data bus this cycle, and any result that lost the arbitration.
 - The "This cycle" box lists what happened in words, such as an issue stall or a load waiting for an older store to the same address.

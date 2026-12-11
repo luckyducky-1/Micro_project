@@ -105,11 +105,10 @@ final class SimulationPanel extends JPanel {
             timingTabs.remove(pipelineTiming);
         }
 
-        memoryModel.showMemory(regular ? s.getMemory() : null, regular ? s.getCycle() : 0);
-        if (regular && memoryTabs.indexOfComponent(memoryView) < 0) {
+        // Both engines put a copy of memory in every snapshot, so the Memory tab is shown in either mode.
+        memoryModel.showMemory(s != null ? s.getMemory() : null, s != null ? s.getCycle() : 0);
+        if (memoryTabs.indexOfComponent(memoryView) < 0) {
             memoryTabs.addTab("Memory", memoryView);
-        } else if (!regular) {
-            memoryTabs.remove(memoryView);
         }
 
         if (s == null) {
@@ -143,6 +142,14 @@ final class SimulationPanel extends JPanel {
         cdbLabel.setText(SnapshotViews.cdbText(s));
         eventsArea.setText(SnapshotViews.eventsText(s));
         eventsArea.setCaretPosition(0);
+    }
+
+    boolean showsMemoryTab() {
+        return memoryTabs.indexOfComponent(memoryView) >= 0;
+    }
+
+    MemoryTableModel memoryModel() {
+        return memoryModel;
     }
 
     private void showStations(SimulationSnapshot s) {

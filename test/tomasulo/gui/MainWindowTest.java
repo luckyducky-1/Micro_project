@@ -20,6 +20,7 @@ public class MainWindowTest {
         onEventThread(MainWindowTest::customLatencyChangesTheTiming);
         onEventThread(MainWindowTest::badInputStaysOnTheSetupScreen);
         onEventThread(MainWindowTest::stepControlsMoveThroughCycles);
+        onEventThread(MainWindowTest::tomasuloModeShowsMemory);
         System.out.println("All MainWindow tests passed.");
     }
 
@@ -90,6 +91,26 @@ public class MainWindowTest {
             w.runToEnd();
             check(w.controller().current().isFinished(), "run to end finishes");
             equal(SimMode.TOMASULO, w.controller().getMode(), "default mode");
+        } finally {
+            w.dispose();
+        }
+    }
+
+    static void tomasuloModeShowsMemory() {
+        MainWindow w = window();
+        try {
+            w.setupPanel().setProgramText("L.D F2, 0(R0)\nS.D F2, 8(R0)");
+            w.startSimulation();
+            equal(SimMode.TOMASULO, w.controller().getMode(), "default mode");
+            SimulationPanel panel = w.simulationPanel();
+            check(panel.showsMemoryTab(), "the Memory tab is shown in Tomasulo mode");
+            MemoryTableModel memory = panel.memoryModel();
+            check(memory.getRowCount() >= 10, "memory rows are visible at cycle 0");
+            equal("4.0", memory.getValueAt(0, 2), "initial data at address 0");
+            equal("2.0", memory.getValueAt(1, 2), "initial data at address 8");
+            w.runToEnd();
+            check(panel.showsMemoryTab(), "the Memory tab stays after running");
+            equal("4.0", memory.getValueAt(1, 2), "S.D wrote the loaded value to address 8");
         } finally {
             w.dispose();
         }
